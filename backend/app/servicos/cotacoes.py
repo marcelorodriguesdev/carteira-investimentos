@@ -9,7 +9,7 @@ from app.erros import ErroDominio
 from app.mercado.base import TICKER_CAMBIO, DadosCotacao, MarketDataProvider, MotivoFalha
 from app.modelos import Ativo, Cotacao
 from app.modelos.enums import ModoPreco, Moeda
-from app.servicos import fluxos
+from app.servicos import fluxos, snapshots
 from app.tipos import agora
 
 VALIDADE = timedelta(minutes=15)
@@ -60,6 +60,7 @@ def atualizar(sessao: Session, provedor: MarketDataProvider, forcar: bool) -> Re
                 falhas.append({"ticker": ticker, "motivo": MotivoFalha.NAO_ENCONTRADO})
         sessao.flush()
         fluxos.registrar_pendentes(sessao)
+        snapshots.registrar(sessao)
         sessao.commit()
         recente = max(
             sessao.scalars(select(Cotacao.atualizado_em).where(Cotacao.ticker.in_(em_uso))), default=None

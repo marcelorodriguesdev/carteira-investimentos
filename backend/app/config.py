@@ -13,6 +13,7 @@ class Config(BaseSettings):
     porta: int = 8000
     hosts_permitidos: str = "localhost,127.0.0.1"
     database_url: str = f"sqlite:///{RAIZ / 'dados' / 'carteira.db'}"
+    registro_diario: bool = True
     pasta_front: Path = RAIZ / "frontend" / "dist"
 
     @property

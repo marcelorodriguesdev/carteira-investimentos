@@ -2,9 +2,10 @@ from fastapi import APIRouter
 
 from app.erros import nao_encontrado
 from app.esquemas.carteira import AtualizacaoSaida, CarteiraSaida, TickerSaida
+from app.esquemas.visao_geral import VisaoGeralSaida
 from app.modelos import Categoria
 from app.rotas.comum import Provedor, Sessao
-from app.servicos import carteira, cotacoes
+from app.servicos import carteira, cotacoes, visao_geral
 from app.servicos.ativos import normalizar_ticker
 
 rotas = APIRouter(tags=["carteira"])
@@ -13,6 +14,11 @@ rotas = APIRouter(tags=["carteira"])
 @rotas.get("/carteira", response_model=CarteiraSaida)
 def ver(sessao: Sessao):
     return carteira.montar(sessao)
+
+
+@rotas.get("/visao-geral", response_model=VisaoGeralSaida)
+def ver_visao_geral(sessao: Sessao):
+    return visao_geral.montar(sessao)
 
 
 @rotas.post("/cotacoes/atualizar", response_model=AtualizacaoSaida)

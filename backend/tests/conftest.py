@@ -48,7 +48,7 @@ def cliente(engine, tmp_path, provedor):
     (front / "assets").mkdir(parents=True)
     (front / "index.html").write_text("<h1>front</h1>")
     (front / "assets" / "a.js").write_text("1")
-    app = criar_app(Config(_env_file=None, pasta_front=front))
+    app = criar_app(Config(_env_file=None, pasta_front=front, registro_diario=False))
     fabrica = sessionmaker(engine)
 
     def sessao_teste():

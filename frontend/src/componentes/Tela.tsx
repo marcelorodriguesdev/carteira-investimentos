@@ -26,8 +26,8 @@ interface Props {
 export function Tela({ titulo, comMoeda, children }: Props) {
   return (
     <main className="mx-auto max-w-3xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-12">
-      <header className="mb-5 flex items-center gap-3">
-        <h1 className="min-w-0 flex-1 text-titulo-grande">{titulo}</h1>
+      <header className="mb-5 flex items-center gap-2.5">
+        <h1 className={`min-w-0 flex-1 text-titulo-grande ${comMoeda ? 'max-md:text-[1.75rem]' : ''}`}>{titulo}</h1>
         {comMoeda && <SeletorMoeda />}
         <Link
           to="/ajustes"

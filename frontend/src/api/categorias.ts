@@ -27,6 +27,9 @@ export function useSalvarMetas() {
     networkMode: 'always',
     mutationFn: (metas: { categoria_id: number; meta_percentual: string }[]) =>
       api<Categoria[]>('/categorias/metas', 'PUT', metas),
-    onSuccess: (categorias) => consultas.setQueryData(CHAVE, categorias),
+    onSuccess: (categorias) => {
+      consultas.setQueryData(CHAVE, categorias)
+      void consultas.invalidateQueries({ queryKey: ['carteira'] }) // os desvios mudam junto
+    },
   })
 }

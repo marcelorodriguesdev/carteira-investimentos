@@ -40,6 +40,9 @@ App pessoal de gestão de investimentos, de uso individual. Roda em localhost; d
 - `preco_manual` vale no lugar do Yahoo enquanto estiver preenchido. Ativo com posição e sem preço fica fora dos totais, com aviso.
 - `fluxos`: mudança de posição gera fluxo, mudança de preço é rendimento. Sem preço ou câmbio, `registrar_pendentes` grava a entrada depois. Desfazer compensa com um fluxo contrário, nunca apaga, porque snapshots antigos já contam com ele.
 - Confirmação de aporte é uma única transação, idempotente por `chave_idempotencia`.
+- Toda alteração de posição termina em `_concluir` (`servicos/ativos.py`): completa fluxos, refaz o snapshot de hoje e faz o commit. A Fase 5 deve fazer o mesmo.
+- Rendimento = total − base − fluxos posteriores ao `atualizado_em` da base (o instante, não o dia). "Desde o início" parte do zero, porque toda posição entra por um fluxo.
+- O dia do snapshot segue o horário de Brasília. Uma tarefa em segundo plano (`app/tarefa.py`) atualiza de hora em hora com o servidor ligado.
 - Motor de aporte em `app/dominio/`: funções puras, sem banco nem rede.
 
 ## Design
@@ -50,6 +53,6 @@ App pessoal de gestão de investimentos, de uso individual. Roda em localhost; d
 1. Fundação — concluída
 2. CRUD de categorias, ativos, tags e valores manuais; tela de Metas — concluída
 3. Yahoo, cache, câmbio; tela de Carteira — concluída
-4. Visão Geral, snapshots, evolução
+4. Visão Geral, snapshots, evolução — concluída
 5. Motor de aporte, fundamentos, tela de Aporte, histórico e desfazer
 6. PWA, acessibilidade, backup JSON, README, Tailscale

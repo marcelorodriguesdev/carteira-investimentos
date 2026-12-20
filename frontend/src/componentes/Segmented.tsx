@@ -29,7 +29,7 @@ export function Segmented<T extends string>({ rotulo, opcoes, valor, aoMudar }: 
       {opcoes.map((opcao) => (
         <label
           key={opcao.valor}
-          className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-[0.9375rem] font-medium has-focus-visible:outline-3 has-focus-visible:outline-destaque"
+          className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-3.5 text-[0.9375rem] font-medium has-focus-visible:outline-3 has-focus-visible:outline-destaque"
         >
           <input
             type="radio"

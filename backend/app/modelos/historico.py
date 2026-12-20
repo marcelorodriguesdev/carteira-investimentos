@@ -6,7 +6,7 @@ from sqlalchemy import JSON, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.tipos import tipo_cambio, tipo_dinheiro
+from app.tipos import DataHoraUTC, tipo_cambio, tipo_dinheiro
 
 
 class Snapshot(Base):
@@ -18,6 +18,8 @@ class Snapshot(Base):
     total_usd: Mapped[Decimal] = mapped_column(tipo_dinheiro())
     cambio: Mapped[Decimal] = mapped_column(tipo_cambio())
     incompleto: Mapped[bool] = mapped_column(default=False)
+    # Separa os fluxos já incluídos no total dos que vieram depois, no mesmo dia.
+    atualizado_em: Mapped[dt.datetime] = mapped_column(DataHoraUTC())
 
     categorias: Mapped[list["SnapshotCategoria"]] = relationship(
         back_populates="snapshot", cascade="all, delete-orphan"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarDinheiro, formatarPercentual, formatarPreco, formatarQuantidade, lerDecimal, paraCampo } from './formato'
+import { descreverDesvio, dinheiroComSinal, formatarDinheiro, formatarPercentual, formatarPreco, formatarQuantidade, lerDecimal, paraCampo, percentualComSinal } from './formato'
 
 describe('formatarDinheiro', () => {
   it.each([
@@ -59,4 +59,14 @@ it.each([
   ['0.0000081234', 'USD', 'US$\u00a00.000008123'],
 ] as const)('formatarPreco %s', (valor, moeda, esperado) => {
   expect(formatarPreco(valor, moeda)).toBe(esperado)
+})
+
+it('sinais e desvios', () => {
+  expect(dinheiroComSinal('10', 'BRL')).toBe('+R$\u00a010,00')
+  expect(dinheiroComSinal('-10', 'USD')).toBe('−US$\u00a010.00')
+  expect(dinheiroComSinal('0.001', 'BRL')).toBe('R$\u00a00,00')
+  expect(percentualComSinal('1.50')).toBe('+1,5%')
+  expect(descreverDesvio('2.14')).toBe('2,1 p.p. acima da meta')
+  expect(descreverDesvio('-3')).toBe('3 p.p. abaixo da meta')
+  expect(descreverDesvio('0.04')).toBe('Na meta')
 })

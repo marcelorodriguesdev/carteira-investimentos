@@ -8,6 +8,10 @@ url = context.config.get_main_option("sqlalchemy.url") or obter_config().databas
 engine = criar_engine(url)
 
 with engine.connect() as conexao:
+    if engine.dialect.name == "sqlite":
+        # Recriar uma tabela apagaria em cascata as que dependem dela.
+        conexao.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        conexao.commit()
     context.configure(
         connection=conexao,
         target_metadata=Base.metadata,

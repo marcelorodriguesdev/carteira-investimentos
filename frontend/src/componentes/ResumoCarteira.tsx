@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { DadosCarteira } from '../api/carteira'
 import { useCotacoes } from '../api/carteira'
 import { formatarDinheiro } from '../lib/formato'
@@ -7,8 +8,14 @@ import { Card } from './Card'
 
 const lista = new Intl.ListFormat('pt-BR')
 
+interface Props {
+  titulo?: string
+  carteira: Pick<DadosCarteira, 'total' | 'cambio' | 'cotacoes_em' | 'sem_preco'>
+  children?: ReactNode
+}
+
 /** Total, câmbio e situação das cotações. */
-export function ResumoCarteira({ carteira }: { carteira: DadosCarteira }) {
+export function ResumoCarteira({ titulo = 'Total', carteira, children }: Props) {
   const { moeda } = useMoeda()
   const agora = useAgora()
   const { falhas, erro, atualizando, atualizar } = useCotacoes()
@@ -31,9 +38,11 @@ export function ResumoCarteira({ carteira }: { carteira: DadosCarteira }) {
 
   return (
     <Card>
-      <p className="text-nota text-secundario">Total</p>
+      <p className="text-nota text-secundario">{titulo}</p>
       <p className="text-titulo-grande tabular-nums">{mostrarValor(carteira.total, moeda)}</p>
       <p className="text-secundario tabular-nums">{mostrarValor(carteira.total, outra(moeda))}</p>
+
+      {children}
 
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-divisor pt-2">
         <p className="text-nota text-secundario">

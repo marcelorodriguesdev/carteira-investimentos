@@ -69,3 +69,20 @@ export function formatarPreco(valor: Valor, moeda: Moeda) {
   const casas = Math.max(2, curto.decimalPlaces())
   return `${SIMBOLO[moeda]}\u00a0${agrupar(curto, casas, SEPARADORES[moeda])}`
 }
+
+const sinalDe = (d: Decimal) => (d.gt(0) ? '+' : '')
+
+/** +R$ 10,00 ou −R$ 10,00 */
+export const dinheiroComSinal = (valor: Valor, moeda: Moeda) =>
+  sinalDe(new Decimal(valor).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)) + formatarDinheiro(valor, moeda)
+
+/** +1,5% ou −1,5% */
+export const percentualComSinal = (valor: Valor, casas = 2) =>
+  sinalDe(new Decimal(valor).toDecimalPlaces(casas, Decimal.ROUND_HALF_UP)) + formatarPercentual(valor, casas)
+
+/** Distância da meta em pontos percentuais, em palavras. */
+export function descreverDesvio(desvio: Valor) {
+  const d = new Decimal(desvio).toDecimalPlaces(1, Decimal.ROUND_HALF_UP)
+  if (d.isZero()) return 'Na meta'
+  return `${formatarPercentual(d.abs(), 1).replace('%', '')} p.p. ${d.gt(0) ? 'acima' : 'abaixo'} da meta`
+}

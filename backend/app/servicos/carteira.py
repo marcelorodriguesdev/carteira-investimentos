@@ -50,6 +50,7 @@ def montar(sessao: Session) -> dict:
                     "atrasado": preco.atualizado_em is not None and preco.atualizado_em < limite,
                 },
                 "valor": valor,
+                "variacao_pregao": avaliador.variacao_pregao(ativo),
                 "percentual_categoria": valor and percentual(valor, totais[ativo.categoria_id]),
                 "percentual_carteira": valor and percentual(valor, total),
             }

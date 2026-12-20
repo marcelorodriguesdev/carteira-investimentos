@@ -1,8 +1,11 @@
+from contextlib import asynccontextmanager
+
 import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app import tarefa
 from app.autenticacao import exigir_usuario
 from app.config import Config, obter_config
 from app.erros import registrar_tratadores
@@ -11,8 +14,16 @@ from app.rotas import ativos, carteira, categorias, tags
 
 def criar_app(config: Config | None = None) -> FastAPI:
     config = config or obter_config()
+
+    @asynccontextmanager
+    async def ciclo_de_vida(_: FastAPI):
+        parar = tarefa.iniciar() if config.registro_diario else None
+        yield
+        if parar:
+            parar.set()
+
     # As páginas /docs do FastAPI carregam scripts de CDN; ficam desligadas.
-    app = FastAPI(title="Carteira", docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
+    app = FastAPI(title="Carteira", docs_url=None, redoc_url=None, openapi_url="/api/openapi.json", lifespan=ciclo_de_vida)
     # Impede que um site externo alcance o app local por DNS rebinding.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.lista_hosts)
 

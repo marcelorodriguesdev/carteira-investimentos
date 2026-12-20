@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.dominio.moeda import Valor, nas_duas_moedas
+from app.dominio.moeda import CENTAVO, Valor, nas_duas_moedas
 from app.mercado.base import TICKER_CAMBIO
 from app.modelos import Ativo, Cotacao
 from app.modelos.enums import ModoPreco
@@ -33,6 +33,14 @@ class Avaliador:
             return Preco(ativo.preco_manual, "manual")
         cotacao = self.cotacoes.get(ativo.ticker)
         return Preco(cotacao.preco, "yahoo", cotacao.atualizado_em) if cotacao else None
+
+    def variacao_pregao(self, ativo: Ativo) -> Decimal | None:
+        """Variação percentual sobre o fechamento anterior, só com preço do Yahoo."""
+        preco = self.preco(ativo)
+        if preco is None or preco.origem != "yahoo":
+            return None
+        anterior = self.cotacoes[ativo.ticker].fechamento_anterior
+        return ((preco.valor / anterior - 1) * 100).quantize(CENTAVO) if anterior else None
 
     def valor_nativo(self, ativo: Ativo) -> Decimal | None:
         """None quando há posição, mas nenhum preço conhecido."""
