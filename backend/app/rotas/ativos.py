@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.esquemas.ativos import AtivoEdicao, AtivoNovo, AtivoSaida, RemocaoSaida, ValorNovo, ValorSaida
-from app.rotas.comum import Sessao
+from app.rotas.comum import Provedor, Sessao
 from app.servicos import ativos
 
 rotas = APIRouter(prefix="/ativos", tags=["ativos"])
@@ -13,13 +13,13 @@ def listar(sessao: Sessao):
 
 
 @rotas.post("", response_model=AtivoSaida, status_code=201)
-def criar(dados: AtivoNovo, sessao: Sessao):
-    return ativos.criar(sessao, dados)
+def criar(dados: AtivoNovo, sessao: Sessao, provedor: Provedor):
+    return ativos.criar(sessao, provedor, dados)
 
 
 @rotas.put("/{ativo_id}", response_model=AtivoSaida)
-def editar(ativo_id: int, dados: AtivoEdicao, sessao: Sessao):
-    return ativos.editar(sessao, ativo_id, dados)
+def editar(ativo_id: int, dados: AtivoEdicao, sessao: Sessao, provedor: Provedor):
+    return ativos.editar(sessao, provedor, ativo_id, dados)
 
 
 @rotas.delete("/{ativo_id}", response_model=RemocaoSaida)

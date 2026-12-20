@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarDinheiro, formatarPercentual, formatarQuantidade, lerDecimal, paraCampo } from './formato'
+import { formatarDinheiro, formatarPercentual, formatarPreco, formatarQuantidade, lerDecimal, paraCampo } from './formato'
 
 describe('formatarDinheiro', () => {
   it.each([
@@ -51,4 +51,12 @@ it('quantidade e campo', () => {
   expect(paraCampo('1234.500000')).toBe('1234,5')
   expect(paraCampo('0.000000010000')).toBe('0,00000001')
   expect(paraCampo(null)).toBe('')
+})
+
+it.each([
+  ['670.7', 'USD', 'US$\u00a0670.70'],
+  ['0.5', 'BRL', 'R$\u00a00,50'],
+  ['0.0000081234', 'USD', 'US$\u00a00.000008123'],
+] as const)('formatarPreco %s', (valor, moeda, esperado) => {
+  expect(formatarPreco(valor, moeda)).toBe(esperado)
 })

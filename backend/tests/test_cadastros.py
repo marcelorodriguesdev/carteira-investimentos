@@ -7,7 +7,9 @@ from scripts.seed import semear_categorias
 
 
 @pytest.fixture
-def api(cliente, sessao):
+def api(cliente, sessao, provedor):
+    for ticker, moeda in [("AAPL", "USD"), ("BRK-B", "USD"), ("BTC-USD", "USD"), ("PETR4.SA", "BRL"), ("HGLG11.SA", "BRL")]:
+        provedor.definir(ticker, "10", moeda)
     semear_categorias(sessao)
     sessao.commit()
     return cliente

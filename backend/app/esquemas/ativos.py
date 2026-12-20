@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import Field
 
-from app.esquemas.comum import DecimalTexto, Dinheiro, Entrada, Quantidade, Saida, texto
+from app.esquemas.comum import DecimalTexto, Dinheiro, Entrada, Preco, Quantidade, Saida, texto
 from app.esquemas.tags import TagSaida
 from app.modelos.enums import ModoPreco, Moeda, OrigemValor, Subtipo
 
@@ -15,6 +15,7 @@ class AtivoEdicao(Entrada):
     ticker: texto(24) | None = None
     subtipo: Subtipo
     quantidade: Quantidade = Decimal(0)
+    preco_manual: Preco | None = None  # enquanto existir, vale no lugar do Yahoo
     nota: Annotated[DecimalTexto, Field(ge=0, le=10, multiple_of=1)] | None = None
     ativo_em_watchlist: bool = False
     valor_aplicado: Dinheiro | None = None
@@ -37,6 +38,7 @@ class AtivoSaida(Saida):
     modo_preco: ModoPreco
     quantidade: Decimal
     valor_atual_manual: Decimal | None
+    preco_manual: Decimal | None
     moeda: Moeda
     nota: Decimal | None
     ativo_em_watchlist: bool

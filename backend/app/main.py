@@ -6,7 +6,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.autenticacao import exigir_usuario
 from app.config import Config, obter_config
 from app.erros import registrar_tratadores
-from app.rotas import ativos, categorias, tags
+from app.rotas import ativos, carteira, categorias, tags
 
 
 def criar_app(config: Config | None = None) -> FastAPI:
@@ -19,7 +19,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     registrar_tratadores(app)
 
     api = APIRouter(prefix="/api", dependencies=[Depends(exigir_usuario)])
-    for modulo in (categorias, ativos, tags):
+    for modulo in (categorias, ativos, carteira, tags):
         api.include_router(modulo.rotas)
 
     @api.get("/saude")

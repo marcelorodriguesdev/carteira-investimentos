@@ -11,8 +11,11 @@ def _recusar_float(valor: Any) -> Any:
 
 
 DecimalTexto = Annotated[Decimal, BeforeValidator(_recusar_float)]
-Dinheiro = Annotated[DecimalTexto, Field(ge=0, max_digits=20, decimal_places=2)]
-Quantidade = Annotated[DecimalTexto, Field(ge=0, max_digits=30, decimal_places=12)]
+# Os tetos garantem que quantidade × preço × câmbio caiba nas colunas de dinheiro.
+Dinheiro = Annotated[DecimalTexto, Field(ge=0, le=10**12, max_digits=20, decimal_places=2)]
+Quantidade = Annotated[DecimalTexto, Field(ge=0, le=10**10, max_digits=30, decimal_places=12)]
+
+Preco = Annotated[DecimalTexto, Field(gt=0, le=10**7, max_digits=24, decimal_places=10)]
 
 
 def texto(maximo: int):

@@ -5,8 +5,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.erros import ErroDominio, nao_encontrado
 from app.esquemas.ativos import AtivoEdicao, AtivoNovo
+from app.mercado.base import MarketDataProvider
 from app.modelos import AporteItem, Ativo, Categoria, Fluxo, Tag, ValorManual
-from app.modelos.enums import ModoPreco, OrigemValor, Subtipo
+from app.modelos.enums import ModoPreco, OrigemValor, Subtipo, TipoFluxo
+from app.servicos import cotacoes, fluxos
+from app.servicos.avaliacao import Avaliador
 from app.tipos import agora
 
 SUBTIPOS = {
@@ -66,8 +69,8 @@ def _aplicar(sessao: Session, ativo: Ativo, dados: AtivoEdicao) -> None:
             raise ErroDominio(f"{ticker} já está na carteira como {repetido}", 409)
         posicao = dados.quantidade
     else:
-        if dados.ticker or dados.quantidade:
-            raise ErroDominio("Ativo de valor manual não usa ticker nem quantidade")
+        if dados.ticker or dados.quantidade or dados.preco_manual:
+            raise ErroDominio("Ativo de valor manual não usa ticker, quantidade nem preço")
         ticker = None
         posicao = ativo.valor_atual_manual
     if dados.ativo_em_watchlist and posicao:
@@ -83,32 +86,68 @@ def _aplicar(sessao: Session, ativo: Ativo, dados: AtivoEdicao) -> None:
     ativo.ticker = ticker
     ativo.tags = tags
     for campo in (
-        "nome", "subtipo", "quantidade", "nota", "ativo_em_watchlist",
+        "nome", "subtipo", "quantidade", "preco_manual", "nota", "ativo_em_watchlist",
         "valor_aplicado", "vencimento", "indexador",
     ):
         setattr(ativo, campo, getattr(dados, campo))
 
 
-def criar(sessao: Session, dados: AtivoNovo) -> Ativo:
+def criar(sessao: Session, provedor: MarketDataProvider, dados: AtivoNovo) -> Ativo:
     manual = dados.modo_preco == ModoPreco.MANUAL
     if manual != (dados.valor_atual_manual is not None):
         raise ErroDominio("Informe o valor atual" if manual else "Ativo de mercado não usa valor manual")
     ativo = Ativo(modo_preco=dados.modo_preco, valor_atual_manual=dados.valor_atual_manual)
     with sessao.no_autoflush:
         _aplicar(sessao, ativo, dados)
+        if not manual:
+            cotacoes.exigir_ticker(
+                sessao, provedor, ativo.ticker, ativo.moeda,
+                tem_preco_manual=ativo.preco_manual is not None, aceitar_sem_resposta=True,
+            )
     if manual:
         ativo.valores_manuais.append(
             ValorManual(valor=dados.valor_atual_manual, origem=OrigemValor.CADASTRO)
         )
     sessao.add(ativo)
+    sessao.flush()
+    fluxos.registrar_pendentes(sessao)
     sessao.commit()
     return ativo
 
 
-def editar(sessao: Session, ativo_id: int, dados: AtivoEdicao) -> Ativo:
+def editar(sessao: Session, provedor: MarketDataProvider, ativo_id: int, dados: AtivoEdicao) -> Ativo:
     ativo = obter(sessao, ativo_id)
+    avaliador = Avaliador(sessao)
+    ticker_antes, quantidade_antes = ativo.ticker, ativo.quantidade
+    valor_antes = avaliador.valor_nativo(ativo)
+    tinha_preco = avaliador.preco(ativo) is not None
+
     with sessao.no_autoflush:
         _aplicar(sessao, ativo, dados)
+        if ativo.modo_preco == ModoPreco.MERCADO:
+            trocou_ticker = ativo.ticker != ticker_antes
+            if trocou_ticker:
+                cotacoes.exigir_ticker(
+                    sessao, provedor, ativo.ticker, ativo.moeda,
+                    tem_preco_manual=ativo.preco_manual is not None,
+                    # Com posição, trocar por um ticker sem preço faria o patrimônio sumir.
+                    aceitar_sem_resposta=not quantidade_antes,
+                )
+    sessao.flush()
+
+    if ativo.modo_preco == ModoPreco.MERCADO:
+        avaliador = Avaliador(sessao)
+        preco = avaliador.preco(ativo)
+        if preco is None and tinha_preco and ativo.quantidade:
+            raise ErroDominio("O Yahoo ainda não tem preço para este ativo. Mantenha o preço manual", 409)
+        if fluxos.tem_fluxo(sessao, ativo.id) and preco:
+            # Só a mudança de posição é dinheiro novo; mudança de preço é rendimento.
+            if trocou_ticker:
+                entrada = ativo.quantidade * preco.valor - (valor_antes or 0)
+            else:
+                entrada = (ativo.quantidade - quantidade_antes) * preco.valor
+            fluxos.registrar(sessao, ativo, TipoFluxo.AJUSTE, entrada, avaliador.cambio)
+    fluxos.registrar_pendentes(sessao)
     sessao.commit()
     return ativo
 
@@ -126,6 +165,10 @@ def remover(sessao: Session, ativo_id: int) -> str:
         )
     )
     if tem_historico:
+        avaliador = Avaliador(sessao)
+        fluxos.registrar(
+            sessao, ativo, TipoFluxo.REMOCAO, -(avaliador.valor_nativo(ativo) or 0), avaliador.cambio
+        )
         ativo.arquivado_em = agora()
     else:
         sessao.delete(ativo)
@@ -160,8 +203,12 @@ def atualizar_valor(sessao: Session, ativo_id: int, valor: Decimal, movimentacao
         raise ErroDominio("O valor não mudou, então não houve aporte nem resgate")
     else:
         origem = OrigemValor.APORTE if valor > ativo.valor_atual_manual else OrigemValor.RESGATE
+    diferenca = valor - ativo.valor_atual_manual
     sessao.add(ValorManual(ativo_id=ativo_id, valor=valor, origem=origem))
     _definir_valor(ativo, valor)
+    if movimentacao and fluxos.tem_fluxo(sessao, ativo_id):
+        fluxos.registrar(sessao, ativo, TipoFluxo(origem.value), diferenca, Avaliador(sessao).cambio)
+    fluxos.registrar_pendentes(sessao)
     sessao.commit()
     return ativo
 
@@ -174,8 +221,14 @@ def desfazer_valor(sessao: Session, ativo_id: int, valor_id: int) -> Ativo:
         raise ErroDominio("Só a última atualização pode ser desfeita", 409)
     if len(valores) == 1:
         raise ErroDominio("O valor do cadastro não pode ser desfeito", 409)
-    sessao.delete(valores[0])
-    _definir_valor(ativo, valores[1].valor)
+    desfeito, anterior = valores[0], valores[1]
+    if desfeito.origem in (OrigemValor.APORTE, OrigemValor.RESGATE) and fluxos.tem_fluxo(sessao, ativo_id):
+        # Compensa em vez de apagar o fluxo: snapshots já gravados contavam com ele.
+        fluxos.registrar(
+            sessao, ativo, TipoFluxo.AJUSTE, anterior.valor - desfeito.valor, Avaliador(sessao).cambio
+        )
+    sessao.delete(desfeito)
+    _definir_valor(ativo, anterior.valor)
     sessao.commit()
     return ativo
 

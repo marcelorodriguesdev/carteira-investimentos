@@ -18,6 +18,7 @@ export interface AtivoEdicao {
   ticker: string | null
   subtipo: Subtipo
   quantidade: string
+  preco_manual: string | null
   nota: string | null
   ativo_em_watchlist: boolean
   valor_aplicado: string | null
@@ -45,14 +46,12 @@ export interface ValorManual {
   origem: 'cadastro' | 'rendimento' | 'aporte' | 'resgate'
 }
 
-export const useAtivos = () => useQuery({ queryKey: ['ativos'], queryFn: () => api<Ativo[]>('/ativos') })
-
 export const useTags = () =>
   useQuery({ queryKey: ['tags'], queryFn: () => api<(Tag & { total_ativos: number })[]>('/tags') })
 
-/** Fica sob a chave "ativos" para ser renovado junto com eles. */
+/** Fica sob a chave "carteira" para ser renovado junto com ela. */
 export const useValores = (id: number) =>
-  useQuery({ queryKey: ['ativos', id, 'valores'], queryFn: () => api<ValorManual[]>(`/ativos/${id}/valores`) })
+  useQuery({ queryKey: ['carteira', id, 'valores'], queryFn: () => api<ValorManual[]>(`/ativos/${id}/valores`) })
 
 /** Ativos e tags aparecem um no outro, então qualquer alteração renova os dois. */
 function useAlteracao<E, S>(executar: (entrada: E) => Promise<S>) {
@@ -62,7 +61,7 @@ function useAlteracao<E, S>(executar: (entrada: E) => Promise<S>) {
     mutationFn: executar,
     onSuccess: () =>
       Promise.all([
-        consultas.invalidateQueries({ queryKey: ['ativos'] }),
+        consultas.invalidateQueries({ queryKey: ['carteira'] }),
         consultas.invalidateQueries({ queryKey: ['tags'] }),
       ]),
   })

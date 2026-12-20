@@ -9,7 +9,7 @@ export function VisaoGeral() {
       <EmBreve
         icone="visao"
         titulo="Seu patrimônio aparecerá aqui"
-        texto="Total, rendimento e evolução chegam na Fase 4."
+        texto="Rendimento e evolução chegam na Fase 4."
       />
       <Card titulo="Metas por categoria">
         <ListaCategorias />

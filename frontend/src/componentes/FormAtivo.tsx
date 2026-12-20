@@ -7,8 +7,9 @@ import {
   useEditarAtivo,
   useRemoverAtivo,
 } from '../api/ativos'
+import { useConsultaTicker } from '../api/carteira'
 import type { Categoria, SlugCategoria } from '../api/categorias'
-import { lerDecimal, paraCampo } from '../lib/formato'
+import { formatarPreco, lerDecimal, paraCampo } from '../lib/formato'
 import { Botao } from './Botao'
 import { BotaoRemover } from './BotaoRemover'
 import { Campo, Selecao } from './Campo'
@@ -57,6 +58,7 @@ export function FormAtivo({ categorias, categoriaInicial, ativo, aoTerminar }: P
     subtipo: ativo?.subtipo ?? ('acao' as Subtipo),
     modo: ativo?.modo_preco ?? ('mercado' as ModoPreco),
     quantidade: ativo ? paraCampo(ativo.quantidade) : '',
+    precoManual: paraCampo(ativo?.preco_manual ?? null),
     valorAtual: '',
     nota: ativo?.nota ? String(Number(ativo.nota)) : '',
     acompanhar: ativo?.ativo_em_watchlist ?? false,
@@ -66,6 +68,7 @@ export function FormAtivo({ categorias, categoriaInicial, ativo, aoTerminar }: P
     tags: ativo?.tags ?? [],
   })
   const [erros, setErros] = useState<Record<string, string>>({})
+  const consulta = useConsultaTicker()
   const criar = useCriarAtivo()
   const editar = useEditarAtivo(ativo?.id ?? 0)
   const remover = useRemoverAtivo(ativo?.id ?? 0)
@@ -85,10 +88,26 @@ export function FormAtivo({ categorias, categoriaInicial, ativo, aoTerminar }: P
     setCampos((atuais) => ({ ...atuais, ...novos }))
   }
 
+  function conferirTicker() {
+    const ticker = campos.ticker.trim()
+    if (!ticker || ticker === ativo?.ticker) return
+    consulta.mutate(
+      { ticker, categoriaId: campos.categoriaId },
+      {
+        onSuccess: (dados) =>
+          setCampos((atuais) => ({
+            ...atuais,
+            nome: atuais.nome || (dados.nome ?? ''),
+            subtipo: dados.tipo === 'ETF' ? 'etf' : atuais.subtipo,
+          })),
+      },
+    )
+  }
+
   function enviar(evento: FormEvent) {
     evento.preventDefault()
     const novosErros: Record<string, string> = {}
-    const ler = (campo: 'quantidade' | 'valorAtual' | 'valorAplicado', casas: number, erro: string) => {
+    const ler = (campo: 'quantidade' | 'precoManual' | 'valorAtual' | 'valorAplicado', casas: number, erro: string) => {
       const valor = lerDecimal(campos[campo], casas)
       if (valor === null) novosErros[campo] = erro
       return valor
@@ -98,6 +117,7 @@ export function FormAtivo({ categorias, categoriaInicial, ativo, aoTerminar }: P
     if (modo === 'mercado' && !campos.ticker.trim()) novosErros.ticker = 'Informe o ticker'
     const comPosicao = !campos.acompanhar
     const quantidade = modo === 'mercado' && comPosicao ? ler('quantidade', 12, ERRO_QUANTIDADE) : '0'
+    const precoManual = modo === 'mercado' && campos.precoManual.trim() ? ler('precoManual', 10, ERRO_QUANTIDADE) : null
     const valorAtual = modo === 'manual' && !ativo ? (comPosicao ? ler('valorAtual', 2, ERRO_VALOR) : '0') : null
     const valorAplicado = campos.valorAplicado.trim() ? ler('valorAplicado', 2, ERRO_VALOR) : null
     setErros(novosErros)
@@ -109,6 +129,7 @@ export function FormAtivo({ categorias, categoriaInicial, ativo, aoTerminar }: P
       ticker: modo === 'mercado' ? campos.ticker.trim() : null,
       subtipo,
       quantidade: quantidade!,
+      preco_manual: precoManual,
       nota: campos.nota || null,
       ativo_em_watchlist: campos.acompanhar,
       valor_aplicado: valorAplicado,
@@ -129,7 +150,10 @@ export function FormAtivo({ categorias, categoriaInicial, ativo, aoTerminar }: P
       <Selecao
         rotulo="Categoria"
         value={campos.categoriaId}
-        onChange={(e) => mudar({ categoriaId: Number(e.target.value) })}
+        onChange={(e) => {
+          consulta.reset()
+          mudar({ categoriaId: Number(e.target.value) })
+        }}
       >
         {categoriasPossiveis.map((c) => (
           <option key={c.id} value={c.id}>
@@ -160,8 +184,18 @@ export function FormAtivo({ categorias, categoriaInicial, ativo, aoTerminar }: P
           spellCheck={false}
           maxLength={24}
           value={campos.ticker}
-          erro={erros.ticker}
-          onChange={(e) => mudar({ ticker: e.target.value })}
+          erro={erros.ticker ?? consulta.error?.message}
+          ajuda={
+            consulta.isPending
+              ? 'Conferindo no Yahoo…'
+              : consulta.data &&
+                `✓ ${consulta.data.nome ?? consulta.data.ticker}, ${formatarPreco(consulta.data.preco, consulta.data.moeda)}`
+          }
+          onBlur={conferirTicker}
+          onChange={(e) => {
+            consulta.reset()
+            mudar({ ticker: e.target.value })
+          }}
         />
       )}
 
@@ -193,6 +227,16 @@ export function FormAtivo({ categorias, categoriaInicial, ativo, aoTerminar }: P
           value={campos.quantidade}
           erro={erros.quantidade}
           onChange={(e) => mudar({ quantidade: e.target.value })}
+        />
+      )}
+      {modo === 'mercado' && (ativo || consulta.isError || criar.isError || campos.precoManual) && (
+        <Campo
+          rotulo={`Preço manual (${simbolo}), opcional`}
+          ajuda="Enquanto estiver preenchido, vale no lugar da cotação do Yahoo."
+          inputMode="decimal"
+          value={campos.precoManual}
+          erro={erros.precoManual}
+          onChange={(e) => mudar({ precoManual: e.target.value })}
         />
       )}
       {!campos.acompanhar && modo === 'manual' && !ativo && (

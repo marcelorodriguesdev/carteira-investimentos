@@ -60,3 +60,12 @@ export function lerDecimal(digitado: string, casas: number): string | null {
   const d = new Decimal(normal)
   return d.decimalPlaces() > casas ? null : d.toFixed()
 }
+
+/** Como dinheiro, mas sem zerar preços de frações de centavo: US$ 0.00000812. */
+export function formatarPreco(valor: Valor, moeda: Moeda) {
+  const d = new Decimal(valor)
+  if (d.gte(1) || d.lte(0)) return formatarDinheiro(d, moeda)
+  const curto = d.toSignificantDigits(4)
+  const casas = Math.max(2, curto.decimalPlaces())
+  return `${SIMBOLO[moeda]}\u00a0${agrupar(curto, casas, SEPARADORES[moeda])}`
+}

@@ -36,7 +36,9 @@ App pessoal de gestão de investimentos, de uso individual. Roda em localhost; d
 - Ativo com histórico é arquivado, não apagado.
 - A moeda do ativo vem da categoria e não muda depois do cadastro. Tickers são completados (`petr4` → `PETR4.SA`, `btc` → `BTC-USD`).
 - Valor manual só muda por `POST /api/ativos/{id}/valores`, que grava o histórico; a edição do ativo não o altera.
-- Os `fluxos` ainda não são gravados: começam na Fase 3, quando houver câmbio e preço para avaliá-los.
+- `GET /api/carteira` só lê o banco; quem fala com o Yahoo é `POST /api/cotacoes/atualizar`. Assim a tela nunca espera a rede.
+- `preco_manual` vale no lugar do Yahoo enquanto estiver preenchido. Ativo com posição e sem preço fica fora dos totais, com aviso.
+- `fluxos`: mudança de posição gera fluxo, mudança de preço é rendimento. Sem preço ou câmbio, `registrar_pendentes` grava a entrada depois. Desfazer compensa com um fluxo contrário, nunca apaga, porque snapshots antigos já contam com ele.
 - Confirmação de aporte é uma única transação, idempotente por `chave_idempotencia`.
 - Motor de aporte em `app/dominio/`: funções puras, sem banco nem rede.
 
@@ -47,7 +49,7 @@ App pessoal de gestão de investimentos, de uso individual. Roda em localhost; d
 ## Fases (parar ao fim de cada uma, com testes passando e resumo curto)
 1. Fundação — concluída
 2. CRUD de categorias, ativos, tags e valores manuais; tela de Metas — concluída
-3. Yahoo, cache, câmbio; tela de Carteira
+3. Yahoo, cache, câmbio; tela de Carteira — concluída
 4. Visão Geral, snapshots, evolução
 5. Motor de aporte, fundamentos, tela de Aporte, histórico e desfazer
 6. PWA, acessibilidade, backup JSON, README, Tailscale

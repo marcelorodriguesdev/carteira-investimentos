@@ -1,17 +1,22 @@
 import { type ReactNode, useState } from 'react'
-import { type Ativo, useAtivos, useTags } from '../api/ativos'
+import Decimal from 'decimal.js'
+import { useTags } from '../api/ativos'
+import { type Linha, useCarteira } from '../api/carteira'
 import { useCategorias } from '../api/categorias'
 import { Botao } from '../componentes/Botao'
 import { Card } from '../componentes/Card'
 import { Estado } from '../componentes/Estado'
-import { EtiquetaTag } from '../componentes/EtiquetaTag'
 import { FormAtivo } from '../componentes/FormAtivo'
 import { FormValor } from '../componentes/FormValor'
 import { Icone } from '../componentes/Icone'
+import { LinhaAtivo } from '../componentes/LinhaAtivo'
 import { Ponto } from '../componentes/Ponto'
+import { ResumoCarteira } from '../componentes/ResumoCarteira'
 import { Sheet } from '../componentes/Sheet'
 import { Tela } from '../componentes/Tela'
-import { formatarDinheiro, formatarQuantidade } from '../lib/formato'
+import { formatarPercentual } from '../lib/formato'
+import { mostrarValor, useMoeda } from '../lib/moeda'
+import { useAgora } from '../lib/tempo'
 
 type Folha = { tipo: 'novo' } | { tipo: 'editar' | 'valor'; ativoId: number }
 
@@ -30,20 +35,17 @@ function Filtro({ ativo, aoTocar, children }: { ativo: boolean; aoTocar: () => v
   )
 }
 
-function Posicao({ ativo }: { ativo: Ativo }) {
-  if (ativo.ativo_em_watchlist) return <span className="text-secundario">Acompanhando</span>
-  if (ativo.modo_preco === 'manual') return formatarDinheiro(ativo.valor_atual_manual!, ativo.moeda)
-  return (
-    <>
-      {formatarQuantidade(ativo.quantidade)}
-      <span className="block text-nota text-secundario">quantidade</span>
-    </>
-  )
+/** Maior valor primeiro; ativos sem valor conhecido ou sem posição no fim. */
+function porValor(a: Linha, b: Linha) {
+  const valor = ({ valor }: Linha) => new Decimal(valor?.brl ?? valor?.usd ?? 0)
+  return valor(b).cmp(valor(a))
 }
 
 export function Carteira() {
   const categorias = useCategorias()
-  const ativos = useAtivos()
+  const carteira = useCarteira()
+  const { moeda } = useMoeda()
+  const agora = useAgora()
   const tags = useTags()
   const [categoriaId, setCategoriaId] = useState<number | null>(null)
   const [tagId, setTagId] = useState<number | null>(null)
@@ -53,15 +55,15 @@ export function Carteira() {
   const abrir = (conteudo: Folha) => setFolha((f) => ({ conteudo, aberta: true, vez: (f?.vez ?? 0) + 1 }))
   const fechar = () => setFolha((f) => f && { ...f, aberta: false })
 
-  if (!categorias.data || !ativos.data) {
+  if (!categorias.data || !carteira.data) {
     return (
-      <Tela titulo="Carteira">
+      <Tela titulo="Carteira" comMoeda>
         <Card>
           <Estado
-            erro={categorias.error ?? ativos.error}
+            erro={categorias.error ?? carteira.error}
             tentar={() => {
               categorias.refetch()
-              ativos.refetch()
+              carteira.refetch()
             }}
           />
         </Card>
@@ -72,21 +74,24 @@ export function Carteira() {
   const tagsEmUso = (tags.data ?? []).filter((t) => t.total_ativos > 0)
   // Uma tag que deixou de ser usada não pode continuar filtrando sem aparecer na tela.
   const tagAtiva = tagsEmUso.some((t) => t.id === tagId) ? tagId : null
-  const visiveis = ativos.data.filter(
-    (a) =>
-      (categoriaId === null || a.categoria_id === categoriaId) &&
-      (tagAtiva === null || a.tags.some((t) => t.id === tagAtiva)),
-  )
+  const visiveis = carteira.data.linhas
+    .filter(
+      ({ ativo }) =>
+        (categoriaId === null || ativo.categoria_id === categoriaId) &&
+        (tagAtiva === null || ativo.tags.some((t) => t.id === tagAtiva)),
+    )
+    .sort(porValor)
+  const totais = new Map(carteira.data.categorias.map((c) => [c.categoria_id, c]))
   const grupos = categorias.data
-    .map((categoria) => ({ categoria, itens: visiveis.filter((a) => a.categoria_id === categoria.id) }))
+    .map((categoria) => ({ categoria, itens: visiveis.filter((l) => l.ativo.categoria_id === categoria.id) }))
     .filter((g) => g.itens.length > 0)
 
   const conteudo = folha?.conteudo
-  const selecionado = conteudo && conteudo.tipo !== 'novo' ? ativos.data.find((a) => a.id === conteudo.ativoId) : undefined
+  const selecionado = conteudo && conteudo.tipo !== 'novo' ? carteira.data.linhas.find((l) => l.ativo.id === conteudo.ativoId)?.ativo : undefined
 
   return (
-    <Tela titulo="Carteira">
-      {ativos.data.length === 0 ? (
+    <Tela titulo="Carteira" comMoeda>
+      {carteira.data.linhas.length === 0 ? (
         <Card>
           <div className="flex flex-col items-center px-4 py-10 text-center">
             <span className="mb-4 text-destaque">
@@ -101,6 +106,7 @@ export function Carteira() {
         </Card>
       ) : (
         <>
+          <ResumoCarteira carteira={carteira.data} />
           <div role="group" aria-label="Filtrar por categoria" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
             <Filtro ativo={categoriaId === null} aoTocar={() => setCategoriaId(null)}>
               Todos
@@ -123,36 +129,31 @@ export function Carteira() {
           )}
 
           {grupos.map(({ categoria, itens }) => (
-            <Card key={categoria.id} titulo={categoria.nome}>
+            <Card
+              key={categoria.id}
+              titulo={categoria.nome}
+              lateral={
+                <p className="text-right tabular-nums">
+                  <span className="font-semibold">{mostrarValor(totais.get(categoria.id)!.total, moeda)}</span>
+                  <span className="block text-nota text-secundario">
+                    {formatarPercentual(totais.get(categoria.id)!.percentual ?? '0', 1)} da carteira
+                  </span>
+                </p>
+              }
+            >
               <ul className="-mx-2 divide-y divide-divisor">
-                {itens.map((ativo) => (
-                  <li key={ativo.id}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        abrir({ tipo: ativo.modo_preco === 'manual' ? 'valor' : 'editar', ativoId: ativo.id })
+                {itens.map((linha) => (
+                  <li key={linha.ativo.id}>
+                    <LinhaAtivo
+                      linha={linha}
+                      agora={agora}
+                      aoTocar={() =>
+                        abrir({
+                          tipo: linha.ativo.modo_preco === 'manual' ? 'valor' : 'editar',
+                          ativoId: linha.ativo.id,
+                        })
                       }
-                      className="flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium break-words">{ativo.nome}</span>
-                        <span className="text-nota text-secundario">
-                          {[ativo.ticker ?? ativo.indexador, ativo.nota !== null && `nota ${Number(ativo.nota)}`]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                        {ativo.tags.length > 0 && (
-                          <span className="mt-1.5 flex flex-wrap gap-1.5">
-                            {ativo.tags.map((t) => (
-                              <EtiquetaTag key={t.id} tag={t} />
-                            ))}
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-right tabular-nums">
-                        <Posicao ativo={ativo} />
-                      </span>
-                    </button>
+                    />
                   </li>
                 ))}
               </ul>

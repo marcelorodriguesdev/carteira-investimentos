@@ -6,6 +6,7 @@ import { EmBreve } from './componentes/EmBreve'
 import { Navegacao } from './componentes/Navegacao'
 import { Tela } from './componentes/Tela'
 import './design/tokens.css'
+import { ProvedorMoeda } from './lib/moeda'
 import { Ajustes } from './telas/Ajustes'
 import { Carteira } from './telas/Carteira'
 import { Metas } from './telas/Metas'
@@ -19,6 +20,7 @@ const clienteConsultas = new QueryClient({
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
     <QueryClientProvider client={clienteConsultas}>
+      <ProvedorMoeda>
       <BrowserRouter>
         <Navegacao />
         <div className="md:pl-60">
@@ -39,6 +41,7 @@ createRoot(document.getElementById('raiz')!).render(
           </Routes>
         </div>
       </BrowserRouter>
+      </ProvedorMoeda>
     </QueryClientProvider>
   </StrictMode>,
 )
