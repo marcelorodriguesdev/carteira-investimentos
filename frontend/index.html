@@ -15,10 +15,10 @@
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <title>Carteira</title>
     <script>
-      // Antes da primeira pintura, para o tema não piscar.
+      // Before the first paint, so the theme does not flash.
       try {
-        const tema = localStorage.getItem('tema')
-        if (tema === 'claro' || tema === 'escuro') document.documentElement.dataset.tema = tema
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
       } catch {}
     </script>
   </head>

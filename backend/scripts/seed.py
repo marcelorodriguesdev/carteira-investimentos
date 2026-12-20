@@ -1,6 +1,6 @@
-"""Cadastra as categorias fixas e, com --exemplos, alguns ativos fictícios.
+"""Registers the fixed categories and, with --examples, a few fictitious assets.
 
-Pode rodar várias vezes: não duplica nem sobrescreve o que já existe.
+Can run many times: it never duplicates or overwrites what already exists.
 """
 
 import argparse
@@ -9,80 +9,80 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db import fabrica_sessoes
-from app.modelos import Ativo, Categoria, Tag, ValorManual
-from app.modelos.enums import ModoPreco, Moeda, OrigemValor, Subtipo
+from app.db import session_factory
+from app.models import Asset, Category, Tag, ManualValue
+from app.models.enums import PricingMode, Currency, ValueSource, Subtype
 
-CATEGORIAS = [
-    ("stocks", "Stocks", "35", Moeda.USD, "azul"),
-    ("renda-fixa-br", "Renda Fixa BR", "60", Moeda.BRL, "laranja"),
-    ("cripto", "Cripto", "5", Moeda.USD, "roxo"),
-    ("acoes-brasileiras", "Ações Brasileiras", "0", Moeda.BRL, "verde"),
+CATEGORIES = [
+    ("stocks", "Stocks", "35", Currency.USD, "blue"),
+    ("br-fixed-income", "Renda Fixa BR", "60", Currency.BRL, "orange"),
+    ("crypto", "Cripto", "5", Currency.USD, "purple"),
+    ("br-stocks", "Ações Brasileiras", "0", Currency.BRL, "green"),
 ]
 
-TAGS = {"Corretora Exemplo": "azul", "Banco Exemplo": "laranja"}
+TAGS = {"Corretora Exemplo": "blue", "Banco Exemplo": "orange"}
 
-# (categoria, nome, ticker, subtipo, quantidade, nota, tag). Posições inventadas.
-DE_MERCADO = [
-    ("stocks", "Vanguard S&P 500 ETF", "VOO", Subtipo.ETF, "2", "9", "Corretora Exemplo"),
-    ("stocks", "Apple", "AAPL", Subtipo.ACAO, "0", "8", None),
-    ("cripto", "Bitcoin", "BTC-USD", Subtipo.CRIPTO, "0.01", "7", "Corretora Exemplo"),
-    ("acoes-brasileiras", "Petrobras PN", "PETR4.SA", Subtipo.ACAO, "10", "6", "Corretora Exemplo"),
-    ("acoes-brasileiras", "CSHG Logística", "HGLG11.SA", Subtipo.FII, "0", None, None),
+# (category, name, ticker, subtype, quantity, rating, tag). Made-up positions.
+MARKET_ASSETS = [
+    ("stocks", "Vanguard S&P 500 ETF", "VOO", Subtype.ETF, "2", "9", "Corretora Exemplo"),
+    ("stocks", "Apple", "AAPL", Subtype.STOCK, "0", "8", None),
+    ("crypto", "Bitcoin", "BTC-USD", Subtype.CRYPTO, "0.01", "7", "Corretora Exemplo"),
+    ("br-stocks", "Petrobras PN", "PETR4.SA", Subtype.STOCK, "10", "6", "Corretora Exemplo"),
+    ("br-stocks", "CSHG Logística", "HGLG11.SA", Subtype.FII, "0", None, None),
 ]
 
 
-def semear_categorias(sessao: Session) -> None:
-    # Só em banco vazio: uma categoria avulsa quebraria a soma de 100%.
-    if sessao.scalar(select(func.count()).select_from(Categoria)):
+def seed_categories(session: Session) -> None:
+    # Only on an empty database: a stray category would break the 100% total.
+    if session.scalar(select(func.count()).select_from(Category)):
         return
-    for ordem, (slug, nome, meta, moeda, cor) in enumerate(CATEGORIAS, start=1):
-        sessao.add(
-            Categoria(slug=slug, nome=nome, meta_percentual=Decimal(meta), moeda_base=moeda, cor=cor, ordem=ordem)
+    for position, (slug, name, target, currency, color) in enumerate(CATEGORIES, start=1):
+        session.add(
+            Category(slug=slug, name=name, target_percent=Decimal(target), base_currency=currency, color=color, position=position)
         )
-    sessao.flush()
+    session.flush()
 
 
-def semear_exemplos(sessao: Session) -> bool:
-    """Só em carteira vazia, para nunca misturar exemplos com dados reais."""
-    if sessao.scalar(select(func.count()).select_from(Ativo)):
+def seed_examples(session: Session) -> bool:
+    """Only on an empty portfolio, so examples never mix with real data."""
+    if session.scalar(select(func.count()).select_from(Asset)):
         return False
-    categorias = {c.slug: c for c in sessao.scalars(select(Categoria))}
-    tags = {t.nome: t for t in sessao.scalars(select(Tag))}
-    for nome, cor in TAGS.items():
-        if nome not in tags:
-            tags[nome] = Tag(nome=nome, cor=cor)
+    categories = {c.slug: c for c in session.scalars(select(Category))}
+    tags = {t.name: t for t in session.scalars(select(Tag))}
+    for name, color in TAGS.items():
+        if name not in tags:
+            tags[name] = Tag(name=name, color=color)
 
-    for slug, nome, ticker, subtipo, qtd, nota, tag in DE_MERCADO:
-        categoria = categorias[slug]
-        sessao.add(
-            Ativo(
-                categoria=categoria, nome=nome, ticker=ticker, subtipo=subtipo,
-                modo_preco=ModoPreco.MERCADO, quantidade=Decimal(qtd), moeda=categoria.moeda_base,
-                nota=Decimal(nota) if nota else None, ativo_em_watchlist=Decimal(qtd) == 0,
+    for slug, name, ticker, subtype, qty, rating, tag in MARKET_ASSETS:
+        category = categories[slug]
+        session.add(
+            Asset(
+                category=category, name=name, ticker=ticker, subtype=subtype,
+                pricing_mode=PricingMode.MARKET, quantity=Decimal(qty), currency=category.base_currency,
+                rating=Decimal(rating) if rating else None, on_watchlist=Decimal(qty) == 0,
                 tags=[tags[tag]] if tag else [],
             )
         )
-    valor = Decimal("5000.00")
-    sessao.add(
-        Ativo(
-            categoria=categorias["renda-fixa-br"], nome="Tesouro Selic (exemplo)",
-            subtipo=Subtipo.RENDA_FIXA, modo_preco=ModoPreco.MANUAL, valor_atual_manual=valor,
-            valor_aplicado=valor, moeda=Moeda.BRL, nota=Decimal(8), indexador="Selic", vencimento="2031",
+    value = Decimal("5000.00")
+    session.add(
+        Asset(
+            category=categories["br-fixed-income"], name="Tesouro Selic (exemplo)",
+            subtype=Subtype.FIXED_INCOME, pricing_mode=PricingMode.MANUAL, manual_value=value,
+            invested_amount=value, currency=Currency.BRL, rating=Decimal(8), rate_index="Selic", maturity="2031",
             tags=[tags["Banco Exemplo"]],
-            valores_manuais=[ValorManual(valor=valor, origem=OrigemValor.CADASTRO)],
+            manual_values=[ManualValue(value=value, source=ValueSource.REGISTRATION)],
         )
     )
     return True
 
 
 def main() -> None:
-    opcoes = argparse.ArgumentParser(description=__doc__)
-    opcoes.add_argument("--exemplos", action="store_true")
-    args = opcoes.parse_args()
-    with fabrica_sessoes().begin() as sessao:
-        semear_categorias(sessao)
-        if args.exemplos and not semear_exemplos(sessao):
+    options = argparse.ArgumentParser(description=__doc__)
+    options.add_argument("--examples", action="store_true")
+    args = options.parse_args()
+    with session_factory().begin() as session:
+        seed_categories(session)
+        if args.examples and not seed_examples(session):
             print("Já existem ativos cadastrados; exemplos não foram adicionados.")
 
 

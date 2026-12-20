@@ -6,90 +6,90 @@ import pandas as pd
 import pytest
 from yfinance.exceptions import YFPricesMissingError, YFRateLimitError
 
-from app.mercado import yahoo
-from app.mercado.base import MotivoFalha
-from app.mercado.yahoo import ProvedorYahoo
+from app.market import yahoo
+from app.market.base import FailureReason
+from app.market.yahoo import YahooProvider
 
 
-class FonteFalsa:
-    """Imita yfinance.Ticker com os formatos observados no Yahoo real."""
+class FakeSource:
+    """Mimics yfinance.Ticker with the formats seen on the real Yahoo."""
 
-    respostas: dict = {}
+    responses: dict = {}
 
     def __init__(self, ticker):
-        self.resposta = self.respostas[ticker]
+        self.response = self.responses[ticker]
 
     def history(self, **_):
-        if callable(self.resposta):
-            self.resposta()
-        fechamentos, self.history_metadata = self.resposta
-        datas = pd.date_range(datetime(2026, 12, 14), periods=len(fechamentos))
-        return pd.DataFrame({"Close": fechamentos}, index=datas)
+        if callable(self.response):
+            self.response()
+        closes, self.history_metadata = self.response
+        dates = pd.date_range(datetime(2026, 12, 14), periods=len(closes))
+        return pd.DataFrame({"Close": closes}, index=dates)
 
 
 @pytest.fixture
-def respostas(monkeypatch):
-    monkeypatch.setattr(yahoo.yf, "Ticker", FonteFalsa)
-    monkeypatch.setattr(FonteFalsa, "respostas", {})
-    return FonteFalsa.respostas
+def responses(monkeypatch):
+    monkeypatch.setattr(yahoo.yf, "Ticker", FakeSource)
+    monkeypatch.setattr(FakeSource, "responses", {})
+    return FakeSource.responses
 
 
-def levantar(erro):
-    def acao():
-        raise erro
+def raise_error(error):
+    def stock():
+        raise error
 
-    return acao
-
-
-def test_converte_sem_ruido_de_float(respostas):
-    meta = {"currency": "USD", "regularMarketPrice": 670.7, "longName": "VOO ETF", "instrumentType": "ETF"}
-    respostas["VOO"] = ([639.0, 660.9500122070312, float("nan"), 670.7000122070312], meta)
-    dados = ProvedorYahoo().cotacoes(["VOO"])["VOO"]
-    assert (dados.preco, dados.fechamento_anterior) == (Decimal("670.7"), Decimal("660.95"))
-    assert (dados.moeda, dados.nome) == ("USD", "VOO ETF")
+    return stock
 
 
-def test_falha_de_um_ticker_nao_afeta_os_outros(respostas):
-    respostas |= {
+def test_converts_without_float_noise(responses):
+    target = {"currency": "USD", "regularMarketPrice": 670.7, "longName": "VOO ETF", "instrumentType": "ETF"}
+    responses["VOO"] = ([639.0, 660.9500122070312, float("nan"), 670.7000122070312], target)
+    data = YahooProvider().quotes(["VOO"])["VOO"]
+    assert (data.price, data.previous_close) == (Decimal("670.7"), Decimal("660.95"))
+    assert (data.currency, data.name) == ("USD", "VOO ETF")
+
+
+def test_one_ticker_failure_does_not_affect_others(responses):
+    responses |= {
         "OK": ([1.0], {"currency": "USD", "regularMarketPrice": 2.5}),
-        "SUMIU": levantar(YFPricesMissingError("SUMIU", "")),
-        "LIMITE": levantar(YFRateLimitError()),
-        "REDE": levantar(ConnectionError()),
+        "SUMIU": raise_error(YFPricesMissingError("SUMIU", "")),
+        "LIMITE": raise_error(YFRateLimitError()),
+        "REDE": raise_error(ConnectionError()),
         "VAZIO": ([], {}),
     }
-    resultado = ProvedorYahoo().cotacoes([*respostas, "A B/C"])
-    assert resultado.pop("OK").preco == Decimal("2.5")
-    assert resultado == {
-        "SUMIU": MotivoFalha.NAO_ENCONTRADO,
-        "LIMITE": MotivoFalha.INDISPONIVEL,
-        "REDE": MotivoFalha.INDISPONIVEL,
-        "VAZIO": MotivoFalha.NAO_ENCONTRADO,
-        "A B/C": MotivoFalha.NAO_ENCONTRADO,
+    result = YahooProvider().quotes([*responses, "A B/C"])
+    assert result.pop("OK").price == Decimal("2.5")
+    assert result == {
+        "SUMIU": FailureReason.NOT_FOUND,
+        "LIMITE": FailureReason.UNAVAILABLE,
+        "REDE": FailureReason.UNAVAILABLE,
+        "VAZIO": FailureReason.NOT_FOUND,
+        "A B/C": FailureReason.NOT_FOUND,
     }
 
 
-def test_respeita_o_tempo_total(respostas):
-    respostas["LENTO"] = lambda: time.sleep(0.5)
-    inicio = time.monotonic()
-    assert ProvedorYahoo(tempo_total=0.05).cotacoes(["LENTO"]) == {"LENTO": MotivoFalha.INDISPONIVEL}
-    assert time.monotonic() - inicio < 0.4
+def test_respects_total_timeout(responses):
+    responses["LENTO"] = lambda: time.sleep(0.5)
+    start = time.monotonic()
+    assert YahooProvider(total_timeout=0.05).quotes(["LENTO"]) == {"LENTO": FailureReason.UNAVAILABLE}
+    assert time.monotonic() - start < 0.4
 
 
-# Fundamentos
+# Fundamentals
 
-ANOS = [pd.Timestamp(f"{ano}-12-31") for ano in (2025, 2024, 2023, 2022, 2021)]
+YEARS = [pd.Timestamp(f"{year}-12-31") for year in (2025, 2024, 2023, 2022, 2021)]
 
 
-def empresa(escala=1.0, **info):
-    """Lucro por ação de 1 a 4, preço 20 e patrimônio de 1000 (na moeda do balanço, `escala`)."""
+def company(scale=1.0, **info):
+    """EPS from 1 to 4, price 20 and equity of 1000 (in the statement currency, `scale`)."""
 
-    class Fonte:
+    class Source:
         income_stmt = pd.DataFrame(
-            [[400 * escala, 300 * escala, 200 * escala, 100 * escala, float("nan")],
-             [4 * escala, 3 * escala, 2 * escala, 1 * escala, float("nan")]],
-            index=["Net Income", "Diluted EPS"], columns=ANOS,
+            [[400 * scale, 300 * scale, 200 * scale, 100 * scale, float("nan")],
+             [4 * scale, 3 * scale, 2 * scale, 1 * scale, float("nan")]],
+            index=["Net Income", "Diluted EPS"], columns=YEARS,
         )
-        balance_sheet = pd.DataFrame([[1000 * escala] * 5], index=["Stockholders Equity"], columns=ANOS)
+        balance_sheet = pd.DataFrame([[1000 * scale] * 5], index=["Stockholders Equity"], columns=YEARS)
 
         def __init__(self, _):
             self.info = {
@@ -99,46 +99,46 @@ def empresa(escala=1.0, **info):
             } | info
 
         def history(self, **_):
-            datas = pd.date_range("2021-01-01", "2026-12-01", freq="MS")
-            return pd.DataFrame({"Close": [20.0] * len(datas)}, index=datas)
+            dates = pd.date_range("2021-01-01", "2026-12-01", freq="MS")
+            return pd.DataFrame({"Close": [20.0] * len(dates)}, index=dates)
 
-    return Fonte
-
-
-def fundamentos(monkeypatch, fonte):
-    monkeypatch.setattr(yahoo.yf, "Ticker", fonte)
-    return ProvedorYahoo().fundamentos(["X"])["X"]
+    return Source
 
 
-def test_fundamentos_de_empresa(monkeypatch):
-    f = fundamentos(monkeypatch, empresa())
-    assert f.divida_patrimonio == Decimal("0.84286")
-    assert f.roes_anuais == tuple(Decimal(v) for v in ("0.1", "0.2", "0.3", "0.4"))
-    assert f.crescimento_lucro == Decimal("0.58740105") and f.anos_em_alta == 1  # 4^(1/3) - 1
-    assert f.pl_historico == Decimal("8.3333333")  # mediana de 20, 10, 6.67 e 5
-    assert not f.prejuizo and not f.financeira
+def fundamentals(monkeypatch, source):
+    monkeypatch.setattr(yahoo.yf, "Ticker", source)
+    return YahooProvider().fundamentals(["X"])["X"]
 
 
-def test_balanco_em_outra_moeda_nao_gera_pl_historico(monkeypatch):
-    f = fundamentos(monkeypatch, empresa(escala=1 / 5.5))
-    assert f.pl_historico is None
-    assert f.roes_anuais[-1] == Decimal("0.4")  # razões dentro do mesmo balanço seguem válidas
+def test_company_fundamentals(monkeypatch):
+    f = fundamentals(monkeypatch, company())
+    assert f.debt_to_equity == Decimal("0.84286")
+    assert f.yearly_roe == tuple(Decimal(v) for v in ("0.1", "0.2", "0.3", "0.4"))
+    assert f.earnings_growth == Decimal("0.58740105") and f.growth_years == 1  # 4^(1/3) - 1
+    assert f.historical_pe == Decimal("8.3333333")  # median of 20, 10, 6.67 and 5
+    assert not f.loss and not f.financial
 
 
-def test_fundamentos_de_etf_so_tem_referencias_de_preco(monkeypatch):
-    f = fundamentos(monkeypatch, empresa(quoteType="ETF"))
-    assert (f.maxima_52s, f.media_200d, f.pl, f.roe) == (30, 22, None, None)
+def test_statement_in_other_currency_has_no_historical_pe(monkeypatch):
+    f = fundamentals(monkeypatch, company(scale=1 / 5.5))
+    assert f.historical_pe is None
+    assert f.yearly_roe[-1] == Decimal("0.4")  # ratios within the same statement stay valid
 
 
-def test_fundamentos_parciais_e_indisponiveis(monkeypatch):
-    f = fundamentos(monkeypatch, empresa(trailingEps=-1, trailingPE="Infinity", industry="Banks - Regional"))
-    assert f.prejuizo and f.pl is None and f.financeira
+def test_etf_fundamentals_only_have_price_references(monkeypatch):
+    f = fundamentals(monkeypatch, company(quoteType="ETF"))
+    assert (f.high_52w, f.avg_200d, f.pe, f.roe) == (30, 22, None, None)
 
-    class SemRede:
+
+def test_partial_and_unavailable_fundamentals(monkeypatch):
+    f = fundamentals(monkeypatch, company(trailingEps=-1, trailingPE="Infinity", industry="Banks - Regional"))
+    assert f.loss and f.pe is None and f.financial
+
+    class NoNetwork:
         def __init__(self, _): ...
 
         @property
         def info(self):
             raise ConnectionError
 
-    assert fundamentos(monkeypatch, SemRede) == MotivoFalha.INDISPONIVEL
+    assert fundamentals(monkeypatch, NoNetwork) == FailureReason.UNAVAILABLE

@@ -4,11 +4,11 @@ from functools import lru_cache
 from sqlalchemy import Engine, MetaData, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.config import obter_config
+from app.config import get_config
 
 
 class Base(DeclarativeBase):
-    # Nomes fixos permitem alterar constraints em migrações futuras.
+    # Fixed names allow changing constraints in future migrations.
     metadata = MetaData(
         naming_convention={
             "ix": "ix_%(column_0_label)s",
@@ -20,24 +20,24 @@ class Base(DeclarativeBase):
     )
 
 
-def criar_engine(url: str) -> Engine:
+def create_engine_for(url: str) -> Engine:
     engine = create_engine(url)
     if engine.dialect.name == "sqlite":
 
         @event.listens_for(engine, "connect")
-        def configurar(conexao, _):
-            conexao.execute("PRAGMA foreign_keys=ON")
-            conexao.execute("PRAGMA journal_mode=WAL")
-            conexao.execute("PRAGMA busy_timeout=5000")
+        def configure(connection, _):
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("PRAGMA busy_timeout=5000")
 
     return engine
 
 
 @lru_cache
-def fabrica_sessoes() -> sessionmaker[Session]:
-    return sessionmaker(criar_engine(obter_config().database_url), expire_on_commit=False)
+def session_factory() -> sessionmaker[Session]:
+    return sessionmaker(create_engine_for(get_config().database_url), expire_on_commit=False)
 
 
-def obter_sessao() -> Iterator[Session]:
-    with fabrica_sessoes()() as sessao:
-        yield sessao
+def get_session() -> Iterator[Session]:
+    with session_factory()() as session:
+        yield session

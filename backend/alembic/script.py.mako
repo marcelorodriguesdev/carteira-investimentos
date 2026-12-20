@@ -1,13 +1,13 @@
 """${message}
 
-Revisão: ${up_revision}
-Anterior: ${down_revision | comma,n}
+Revision ID: ${up_revision}
+Revises: ${down_revision | comma,n}
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-import app.tipos
+import app.types
 ${imports if imports else ""}
 
 revision = ${repr(up_revision)}

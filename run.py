@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.12"
 # ///
-"""Sobe o app inteiro: dependências, build do front, migrações, categorias e servidor."""
+"""Starts the whole app: dependencies, frontend build, migrations, categories and server."""
 
 import argparse
 import os
@@ -11,47 +11,47 @@ import subprocess
 import sys
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent
-BACKEND = RAIZ / "backend"
-FRONTEND = RAIZ / "frontend"
+ROOT = Path(__file__).resolve().parent
+BACKEND = ROOT / "backend"
+FRONTEND = ROOT / "frontend"
 
 
-def rodar(*comando: str, em: Path) -> None:
+def run(*command: str, in_dir: Path) -> None:
     ambiente = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
-    subprocess.run(comando, cwd=em, check=True, env=ambiente)
+    subprocess.run(command, cwd=in_dir, check=True, env=ambiente)
 
 
-def mais_recente(*caminhos: Path) -> float:
-    arquivos = [a for c in caminhos for a in (c.rglob("*") if c.is_dir() else [c]) if a.is_file()]
-    return max((a.stat().st_mtime for a in arquivos), default=0)
+def newest_mtime(*paths: Path) -> float:
+    files = [a for c in paths for a in (c.rglob("*") if c.is_dir() else [c]) if a.is_file()]
+    return max((a.stat().st_mtime for a in files), default=0)
 
 
-def preparar_front() -> None:
-    trava = FRONTEND / "package-lock.json"
+def prepare_frontend() -> None:
+    lock = FRONTEND / "package-lock.json"
     instalado = FRONTEND / "node_modules" / ".package-lock.json"
-    if not instalado.exists() or instalado.stat().st_mtime < trava.stat().st_mtime:
-        rodar("npm", "ci", em=FRONTEND)
-    indice = FRONTEND / "dist" / "index.html"
-    fontes = [FRONTEND / n for n in ("src", "public", "index.html", "vite.config.ts", "package-lock.json")]
-    if not indice.exists() or indice.stat().st_mtime < mais_recente(*(f for f in fontes if f.exists())):
-        rodar("npm", "run", "build", em=FRONTEND)
+    if not instalado.exists() or instalado.stat().st_mtime < lock.stat().st_mtime:
+        run("npm", "ci", in_dir=FRONTEND)
+    index_file = FRONTEND / "dist" / "index.html"
+    sources = [FRONTEND / n for n in ("src", "public", "index.html", "vite.config.ts", "package-lock.json")]
+    if not index_file.exists() or index_file.stat().st_mtime < newest_mtime(*(f for f in sources if f.exists())):
+        run("npm", "run", "build", in_dir=FRONTEND)
 
 
 def main() -> None:
-    opcoes = argparse.ArgumentParser(description=__doc__)
-    opcoes.add_argument("--exemplos", action="store_true", help="cadastra ativos fictícios")
-    args = opcoes.parse_args()
+    options = argparse.ArgumentParser(description=__doc__)
+    options.add_argument("--examples", action="store_true", help="adds fictitious assets")
+    args = options.parse_args()
 
-    for programa in ("uv", "npm"):
-        if not shutil.which(programa):
-            sys.exit(f"Não encontrei '{programa}'. Instale com: brew install uv node")
+    for program in ("uv", "npm"):
+        if not shutil.which(program):
+            sys.exit(f"Não encontrei '{program}'. Instale com: brew install uv node")
 
-    preparar_front()
-    rodar("uv", "run", "alembic", "upgrade", "head", em=BACKEND)
-    rodar("uv", "run", "python", "-m", "scripts.seed", *(["--exemplos"] if args.exemplos else []), em=BACKEND)
-    # Uma cópia por dia, guardando as 30 mais recentes em dados/backups/.
-    rodar("uv", "run", "python", "-m", "scripts.backup", "--diario", em=BACKEND)
-    rodar("uv", "run", "python", "-m", "app.main", em=BACKEND)
+    prepare_frontend()
+    run("uv", "run", "alembic", "upgrade", "head", in_dir=BACKEND)
+    run("uv", "run", "python", "-m", "scripts.seed", *(["--examples"] if args.examples else []), in_dir=BACKEND)
+    # One copy per day, keeping the 30 most recent in data/backups/.
+    run("uv", "run", "python", "-m", "scripts.backup", "--daily", in_dir=BACKEND)
+    run("uv", "run", "python", "-m", "app.main", in_dir=BACKEND)
 
 
 if __name__ == "__main__":
@@ -59,5 +59,5 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         pass
-    except subprocess.CalledProcessError as erro:
-        sys.exit(f"Falhou: {' '.join(erro.cmd)}")
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"Falhou: {' '.join(error.cmd)}")

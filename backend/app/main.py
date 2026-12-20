@@ -6,63 +6,63 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app import tarefa
-from app.autenticacao import exigir_usuario
-from app.config import Config, obter_config
-from app.erros import registrar_tratadores
-from app.rotas import aportes, ativos, carteira, categorias, tags
+from app import scheduler
+from app.auth import require_user
+from app.config import Config, get_config
+from app.errors import register_handlers
+from app.routes import contributions, assets, portfolio, categories, tags
 
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
-def criar_app(config: Config | None = None) -> FastAPI:
-    config = config or obter_config()
+def create_app(config: Config | None = None) -> FastAPI:
+    config = config or get_config()
 
     @asynccontextmanager
-    async def ciclo_de_vida(_: FastAPI):
-        parar = tarefa.iniciar() if config.registro_diario else None
+    async def lifespan_handler(_: FastAPI):
+        stop = scheduler.start() if config.daily_snapshot else None
         yield
-        if parar:
-            parar.set()
+        if stop:
+            stop.set()
 
-    # As páginas /docs do FastAPI carregam scripts de CDN; ficam desligadas.
-    app = FastAPI(title="Carteira", docs_url=None, redoc_url=None, openapi_url="/api/openapi.json", lifespan=ciclo_de_vida)
-    # Impede que um site externo alcance o app local por DNS rebinding.
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.lista_hosts)
+    # FastAPI's /docs pages load scripts from a CDN; they stay off.
+    app = FastAPI(title="Carteira", docs_url=None, redoc_url=None, openapi_url="/api/openapi.json", lifespan=lifespan_handler)
+    # Keeps an external site from reaching the local app through DNS rebinding.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.host_list)
 
-    registrar_tratadores(app)
+    register_handlers(app)
 
-    api = APIRouter(prefix="/api", dependencies=[Depends(exigir_usuario)])
-    for modulo in (categorias, ativos, carteira, tags, aportes):
-        api.include_router(modulo.rotas)
+    api = APIRouter(prefix="/api", dependencies=[Depends(require_user)])
+    for module in (categories, assets, portfolio, tags, contributions):
+        api.include_router(module.routes)
 
-    @api.get("/saude")
-    def saude():
+    @api.get("/health")
+    def health():
         return {"status": "ok"}
 
     app.include_router(api)
 
-    front = config.pasta_front.resolve()
+    frontend = config.frontend_dir.resolve()
 
-    @app.get("/{caminho:path}", include_in_schema=False)
-    def servir_front(caminho: str):
-        if caminho == "api" or caminho.startswith("api/"):
+    @app.get("/{path:path}", include_in_schema=False)
+    def serve_frontend(path: str):
+        if path == "api" or path.startswith("api/"):
             raise HTTPException(404, "Rota não encontrada")
-        arquivo = (front / caminho).resolve()
-        if arquivo.is_relative_to(front) and arquivo.is_file():
-            # Arquivos em assets/ têm hash no nome e podem ficar em cache.
-            cache = "public, max-age=31536000, immutable" if caminho.startswith("assets/") else "no-cache"
-            return FileResponse(arquivo, headers={"Cache-Control": cache})
-        if caminho.startswith("assets/"):
+        file = (frontend / path).resolve()
+        if file.is_relative_to(frontend) and file.is_file():
+            # Files in assets/ have a hash in their name and can be cached.
+            cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+            return FileResponse(file, headers={"Cache-Control": cache})
+        if path.startswith("assets/"):
             raise HTTPException(404, "Arquivo não encontrado")
-        if not (front / "index.html").is_file():
+        if not (frontend / "index.html").is_file():
             raise HTTPException(503, "Interface não compilada. Rode ./run.py")
-        return FileResponse(front / "index.html", headers={"Cache-Control": "no-cache"})
+        return FileResponse(frontend / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app
 
 
 if __name__ == "__main__":
-    config = obter_config()
-    uvicorn.run(criar_app(config), host=config.host, port=config.porta)
+    config = get_config()
+    uvicorn.run(create_app(config), host=config.host, port=config.port)

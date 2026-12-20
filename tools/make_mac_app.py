@@ -21,9 +21,9 @@ LAUNCHER = f"""#!/bin/bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 ROOT="{ROOT}"
 URL="{URL}"
-LOG="$ROOT/dados/server.log"
+LOG="$ROOT/data/server.log"
 
-healthy() {{ curl -sf --max-time 2 "$URL/api/saude" >/dev/null; }}
+healthy() {{ curl -sf --max-time 2 "$URL/api/health" >/dev/null; }}
 
 if ! healthy; then
   if [ ! -d "$ROOT" ]; then
@@ -115,7 +115,7 @@ def main() -> None:
     (APP / "Contents" / "MacOS").mkdir(parents=True)
     (APP / "Contents" / "Resources").mkdir()
     (APP / "Contents" / "Info.plist").write_text(PLIST)
-    launcher = APP / "Contents" / "MacOS" / "carteira"
+    launcher = APP / "Contents" / "MacOS" / "portfolio"
     launcher.write_text(LAUNCHER)
     launcher.chmod(0o755)
     with tempfile.TemporaryDirectory() as folder:

@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
 from app.config import Config
-from app.db import criar_engine, obter_sessao
-from app.main import criar_app
-from app.mercado import obter_provedor
-from app.mercado.falso import ProvedorFalso
+from app.db import create_engine_for, get_session
+from app.main import create_app
+from app.market import get_provider
+from app.market.fake import FakeProvider
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -24,38 +24,38 @@ def alembic_cfg(tmp_path):
 
 @pytest.fixture
 def engine(alembic_cfg):
-    """Banco criado pelas migrações reais, não por create_all."""
+    """Database created by the real migrations, not by create_all."""
     command.upgrade(alembic_cfg, "head")
-    engine = criar_engine(alembic_cfg.get_main_option("sqlalchemy.url"))
+    engine = create_engine_for(alembic_cfg.get_main_option("sqlalchemy.url"))
     yield engine
     engine.dispose()
 
 
 @pytest.fixture
-def sessao(engine):
-    with Session(engine, expire_on_commit=False) as sessao:
-        yield sessao
+def session(engine):
+    with Session(engine, expire_on_commit=False) as session:
+        yield session
 
 
 @pytest.fixture
-def provedor():
-    return ProvedorFalso()
+def provider():
+    return FakeProvider()
 
 
 @pytest.fixture
-def cliente(engine, tmp_path, provedor):
-    front = tmp_path / "dist"
-    (front / "assets").mkdir(parents=True)
-    (front / "index.html").write_text("<h1>front</h1>")
-    (front / "assets" / "a.js").write_text("1")
-    app = criar_app(Config(_env_file=None, pasta_front=front, registro_diario=False))
-    fabrica = sessionmaker(engine)
+def client(engine, tmp_path, provider):
+    frontend = tmp_path / "dist"
+    (frontend / "assets").mkdir(parents=True)
+    (frontend / "index.html").write_text("<h1>front</h1>")
+    (frontend / "assets" / "a.js").write_text("1")
+    app = create_app(Config(_env_file=None, frontend_dir=frontend, daily_snapshot=False))
+    factory = sessionmaker(engine)
 
-    def sessao_teste():
-        with fabrica() as s:
+    def test_session():
+        with factory() as s:
             yield s
 
-    app.dependency_overrides[obter_sessao] = sessao_teste
-    app.dependency_overrides[obter_provedor] = lambda: provedor
-    with TestClient(app, base_url="http://localhost") as cliente:
-        yield cliente
+    app.dependency_overrides[get_session] = test_session
+    app.dependency_overrides[get_provider] = lambda: provider
+    with TestClient(app, base_url="http://localhost") as client:
+        yield client

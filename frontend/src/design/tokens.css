@@ -1,88 +1,88 @@
 @import 'tailwindcss';
 
-/* light-dark() segue color-scheme: automático por padrão, fixo com data-tema. */
+/* light-dark() follows color-scheme: automatic by default, fixed with data-theme. */
 :root {
   color-scheme: light dark;
 
-  --cor-fundo: light-dark(#f2f2f7, #000000);
-  --cor-cartao: light-dark(#ffffff, #1c1c1e);
-  --cor-elevado: light-dark(#ffffff, #2c2c2e);
-  --cor-preenchimento: light-dark(#e6e6eb, #39393c);
-  --cor-selecionado: light-dark(#ffffff, #636366);
-  --cor-texto: light-dark(#000000, #ffffff);
-  --cor-secundario: light-dark(#63636a, #a1a1a8);
-  --cor-divisor: light-dark(#3c3c4326, #54545899);
-  --cor-material: light-dark(#f9f9fbcc, #1c1c1ecc);
+  --ui-background: light-dark(#f2f2f7, #000000);
+  --ui-card: light-dark(#ffffff, #1c1c1e);
+  --ui-elevated: light-dark(#ffffff, #2c2c2e);
+  --ui-fill: light-dark(#e6e6eb, #39393c);
+  --ui-selected: light-dark(#ffffff, #636366);
+  --ui-foreground: light-dark(#000000, #ffffff);
+  --ui-secondary: light-dark(#63636a, #a1a1a8);
+  --ui-separator: light-dark(#3c3c4326, #54545899);
+  --ui-material: light-dark(#f9f9fbcc, #1c1c1ecc);
 
-  /* Destaque usado em texto: mais escuro que o azul do iOS para cumprir AA. */
-  --cor-destaque: light-dark(#0a63cc, #4da3ff);
-  --cor-botao: #0a63cc;
+  /* Accent used for text: darker than the iOS blue to meet AA. */
+  --ui-accent: light-dark(#0a63cc, #4da3ff);
+  --ui-button: #0a63cc;
 
-  /* Cores de sistema, para marcas e gráficos; nunca para texto. */
-  --cor-azul: light-dark(#007aff, #0a84ff);
-  --cor-laranja: light-dark(#ff9500, #ff9f0a);
-  --cor-roxo: light-dark(#af52de, #bf5af2);
-  --cor-verde: light-dark(#34c759, #30d158);
-  --cor-rosa: light-dark(#ff2d55, #ff375f);
-  --cor-turquesa: light-dark(#30b0c7, #40c8e0);
-  --cor-vermelho: light-dark(#ff3b30, #ff453a);
-  --cor-cinza: light-dark(#8e8e93, #98989d);
+  /* System colors, for marks and charts; never for text. */
+  --ui-blue: light-dark(#007aff, #0a84ff);
+  --ui-orange: light-dark(#ff9500, #ff9f0a);
+  --ui-purple: light-dark(#af52de, #bf5af2);
+  --ui-green: light-dark(#34c759, #30d158);
+  --ui-pink: light-dark(#ff2d55, #ff375f);
+  --ui-teal: light-dark(#30b0c7, #40c8e0);
+  --ui-red: light-dark(#ff3b30, #ff453a);
+  --ui-gray: light-dark(#8e8e93, #98989d);
 
-  --cor-erro: light-dark(#c4161c, #ff7b74);
-  --cor-sucesso: light-dark(#1b7a35, #30d158);
+  --ui-danger: light-dark(#c4161c, #ff7b74);
+  --ui-success: light-dark(#1b7a35, #30d158);
 
-  --sombra-cartao: 0 1px 2px light-dark(#0000000a, #0000), 0 8px 24px light-dark(#0000000d, #0000);
-  --mola: cubic-bezier(0.32, 0.72, 0, 1);
+  --card-shadow: 0 1px 2px light-dark(#0000000a, #0000), 0 8px 24px light-dark(#0000000d, #0000);
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-:root[data-tema='claro'] {
+:root[data-theme='light'] {
   color-scheme: light;
 }
 
-:root[data-tema='escuro'] {
+:root[data-theme='dark'] {
   color-scheme: dark;
 }
 
 @theme inline {
   --font-sans: -apple-system, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif;
 
-  --color-fundo: var(--cor-fundo);
-  --color-cartao: var(--cor-cartao);
-  --color-elevado: var(--cor-elevado);
-  --color-preenchimento: var(--cor-preenchimento);
-  --color-selecionado: var(--cor-selecionado);
-  --color-texto: var(--cor-texto);
-  --color-secundario: var(--cor-secundario);
-  --color-divisor: var(--cor-divisor);
-  --color-material: var(--cor-material);
-  --color-destaque: var(--cor-destaque);
-  --color-botao: var(--cor-botao);
-  --color-erro: var(--cor-erro);
-  --color-sucesso: var(--cor-sucesso);
+  --color-background: var(--ui-background);
+  --color-card: var(--ui-card);
+  --color-elevated: var(--ui-elevated);
+  --color-fill: var(--ui-fill);
+  --color-selected: var(--ui-selected);
+  --color-foreground: var(--ui-foreground);
+  --color-secondary: var(--ui-secondary);
+  --color-separator: var(--ui-separator);
+  --color-material: var(--ui-material);
+  --color-accent: var(--ui-accent);
+  --color-button: var(--ui-button);
+  --color-danger: var(--ui-danger);
+  --color-success: var(--ui-success);
 
-  --radius-cartao: 20px;
-  --radius-folha: 24px;
-  --shadow-cartao: var(--sombra-cartao);
-  --ease-mola: var(--mola);
+  --radius-card: 20px;
+  --radius-sheet: 24px;
+  --shadow-card: var(--card-shadow);
+  --ease-spring: var(--spring);
 
-  --text-titulo-grande: 2.125rem;
-  --text-titulo-grande--line-height: 1.2;
-  --text-titulo-grande--letter-spacing: -0.02em;
-  --text-titulo-grande--font-weight: 700;
-  --text-titulo: 1.25rem;
-  --text-titulo--line-height: 1.3;
-  --text-titulo--letter-spacing: -0.01em;
-  --text-titulo--font-weight: 600;
-  --text-corpo: 1.0625rem;
-  --text-corpo--line-height: 1.4;
-  --text-nota: 0.8125rem;
-  --text-nota--line-height: 1.4;
+  --text-large-title: 2.125rem;
+  --text-large-title--line-height: 1.2;
+  --text-large-title--letter-spacing: -0.02em;
+  --text-large-title--font-weight: 700;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.3;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.4;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.4;
 }
 
 @layer base {
   body {
-    background: var(--cor-fundo);
-    color: var(--cor-texto);
+    background: var(--ui-background);
+    color: var(--ui-foreground);
     font-size: 1.0625rem;
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
@@ -94,7 +94,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--cor-destaque);
+    outline: 3px solid var(--ui-accent);
     outline-offset: 2px;
   }
 
@@ -109,25 +109,25 @@
   }
 }
 
-@utility campo {
+@utility field {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.875rem;
   border-radius: 0.75rem;
-  background: var(--cor-preenchimento);
-  color: var(--cor-texto);
+  background: var(--ui-fill);
+  color: var(--ui-foreground);
 
   &[aria-invalid='true'] {
-    box-shadow: inset 0 0 0 1.5px var(--cor-erro);
+    box-shadow: inset 0 0 0 1.5px var(--ui-danger);
   }
 }
 
-select.campo {
+select.field {
   appearance: none;
   padding-right: 2.5rem;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--cor-secundario) 50%),
-    linear-gradient(-45deg, transparent 50%, var(--cor-secundario) 50%);
+    linear-gradient(45deg, transparent 50%, var(--ui-secondary) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--ui-secondary) 50%);
   background-position:
     right 1.25rem center,
     right 0.875rem center;
@@ -136,18 +136,18 @@ select.campo {
 }
 
 @utility material {
-  background: var(--cor-material);
+  background: var(--ui-material);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
 
   @media (prefers-reduced-transparency: reduce) {
-    background: var(--cor-cartao);
+    background: var(--ui-card);
     backdrop-filter: none;
   }
 }
 
-/* Folha: sobe da borda no celular; janela central em telas largas. */
-.folha {
+/* Sheet: rises from the edge on narrow screens; centered window on wide ones. */
+.sheet {
   position: fixed;
   inset: auto 0 0;
   width: 100%;
@@ -157,21 +157,21 @@ select.campo {
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 24px 24px 0 0;
-  background: var(--cor-elevado);
-  color: var(--cor-texto);
+  background: var(--ui-elevated);
+  color: var(--ui-foreground);
   transform: translateY(100%);
   transition:
-    transform 0.4s var(--mola),
+    transform 0.4s var(--spring),
     opacity 0.25s,
     overlay 0.4s allow-discrete,
     display 0.4s allow-discrete;
 }
 
-.folha[open] {
+.sheet[open] {
   transform: none;
 }
 
-.folha::backdrop {
+.sheet::backdrop {
   background: #0006;
   opacity: 0;
   transition:
@@ -180,22 +180,22 @@ select.campo {
     display 0.4s allow-discrete;
 }
 
-.folha[open]::backdrop {
+.sheet[open]::backdrop {
   opacity: 1;
 }
 
 @starting-style {
-  .folha[open] {
+  .sheet[open] {
     transform: translateY(100%);
   }
 
-  .folha[open]::backdrop {
+  .sheet[open]::backdrop {
     opacity: 0;
   }
 }
 
 @media (min-width: 768px) {
-  .folha {
+  .sheet {
     inset: 0;
     width: 30rem;
     height: fit-content;
@@ -205,21 +205,21 @@ select.campo {
     transform: scale(0.96);
   }
 
-  .folha[open] {
+  .sheet[open] {
     opacity: 1;
   }
 
   @starting-style {
-    .folha[open] {
+    .sheet[open] {
       opacity: 0;
       transform: scale(0.96);
     }
   }
 }
 
-/* Controle deslizante: área de toque de 44px com trilho fino. */
-.deslizante {
-  --preenchido: 0%;
+/* Slider: 44px touch area with a thin track. */
+.slider {
+  --filled: 0%;
   appearance: none;
   width: 100%;
   height: 2.75rem;
@@ -230,29 +230,29 @@ select.campo {
   outline-offset: -5px;
 }
 
-.deslizante::-webkit-slider-runnable-track {
+.slider::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 3px;
   background: linear-gradient(
     to right,
-    var(--cor-marca) var(--preenchido),
-    var(--cor-preenchimento) var(--preenchido)
+    var(--ui-brand) var(--filled),
+    var(--ui-fill) var(--filled)
   );
 }
 
-.deslizante::-moz-range-track {
+.slider::-moz-range-track {
   height: 6px;
   border-radius: 3px;
-  background: var(--cor-preenchimento);
+  background: var(--ui-fill);
 }
 
-.deslizante::-moz-range-progress {
+.slider::-moz-range-progress {
   height: 6px;
   border-radius: 3px;
-  background: var(--cor-marca);
+  background: var(--ui-brand);
 }
 
-.deslizante::-webkit-slider-thumb {
+.slider::-webkit-slider-thumb {
   appearance: none;
   width: 28px;
   height: 28px;
@@ -262,7 +262,7 @@ select.campo {
   box-shadow: 0 0 0 0.5px #0003, 0 3px 8px #0003;
 }
 
-.deslizante::-moz-range-thumb {
+.slider::-moz-range-thumb {
   width: 28px;
   height: 28px;
   border: 0;

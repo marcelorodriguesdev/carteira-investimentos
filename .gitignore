@@ -1,6 +1,6 @@
 # Dados pessoais: nunca versionar
-/dados/*
-!/dados/.gitkeep
+/data/*
+!/data/.gitkeep
 *.db
 *.db-*
 .env

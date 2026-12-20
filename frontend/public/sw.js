@@ -1,6 +1,6 @@
-// Guarda só a interface, para o app abrir rápido e sem tela branca quando o Mac não responde.
-// Dados da carteira (/api) nunca ficam em cache: sempre vêm do servidor.
-const CACHE = 'carteira-interface-v1'
+// Caches only the interface, so the app opens fast and without a blank screen when the server is down.
+// Portfolio data (/api) is never cached: it always comes from the server.
+const CACHE = 'carteira-interface-v2'
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(caches.open(CACHE).then((cache) => cache.add('/')))
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (evento) => {
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api')) return
 
   if (request.mode === 'navigate') {
-    // Rede primeiro: uma versão nova da interface vale assim que o servidor responde.
+    // Network first: a new interface version applies as soon as the server answers.
     evento.respondWith(
       fetch(request)
         .then((resposta) => {
@@ -38,7 +38,7 @@ self.addEventListener('fetch', (evento) => {
   }
 
   if (url.pathname.startsWith('/assets/')) {
-    // O nome tem hash: o conteúdo nunca muda.
+    // The name has a hash: the content never changes.
     evento.respondWith(
       caches.match(request).then(
         (salva) =>

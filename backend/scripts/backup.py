@@ -1,9 +1,9 @@
-"""Cria ou restaura backups em JSON.
+"""Creates or restores JSON backups.
 
-  uv run python -m scripts.backup                      # salva em dados/backups/
-  uv run python -m scripts.backup --diario             # só se o último tiver mais de um dia
-  uv run python -m scripts.backup --restaurar ARQUIVO  # num banco vazio
-  uv run python -m scripts.backup --restaurar ARQUIVO --substituir
+  uv run python -m scripts.backup                   # saves to data/backups/
+  uv run python -m scripts.backup --daily           # only if the last one is over a day old
+  uv run python -m scripts.backup --restore FILE    # into an empty database
+  uv run python -m scripts.backup --restore FILE --replace
 """
 
 import argparse
@@ -12,36 +12,36 @@ import sys
 import time
 from pathlib import Path
 
-from app.config import RAIZ
-from app.db import fabrica_sessoes
-from app.erros import ErroDominio
-from app.servicos import backup
+from app.config import ROOT
+from app.db import session_factory
+from app.errors import DomainError
+from app.services import backup
 
-PASTA = RAIZ / "dados" / "backups"
+FOLDER = ROOT / "data" / "backups"
 
 
 def main() -> None:
-    opcoes = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    opcoes.add_argument("--restaurar", type=Path, metavar="ARQUIVO")
-    opcoes.add_argument("--substituir", action="store_true", help="apaga os dados atuais antes de restaurar")
-    opcoes.add_argument("--diario", action="store_true")
-    args = opcoes.parse_args()
-    engine = fabrica_sessoes().kw["bind"]
+    options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    options.add_argument("--restore", type=Path, metavar="FILE")
+    options.add_argument("--replace", dest="replace_data", action="store_true", help="erases the current data before restoring")
+    options.add_argument("--daily", action="store_true")
+    args = options.parse_args()
+    engine = session_factory().kw["bind"]
 
     try:
-        if args.restaurar:
-            if args.substituir:
-                # Um último retrato do que vai ser apagado, por garantia.
-                print(f"Cópia dos dados atuais: {backup.salvar_em_arquivo(engine, PASTA)}")
-            backup.restaurar(engine, json.loads(args.restaurar.read_text()), args.substituir)
+        if args.restore:
+            if args.replace_data:
+                # One last picture of what is about to be erased, just in case.
+                print(f"Cópia dos dados atuais: {backup.save_to_file(engine, FOLDER)}")
+            backup.restore(engine, json.loads(args.restore.read_text()), args.replace_data)
             print("Backup restaurado.")
             return
-        ultimo = backup.ultimo(PASTA)
-        if args.diario and ultimo and time.time() - ultimo.stat().st_mtime < 24 * 3600:
+        last = backup.last(FOLDER)
+        if args.daily and last and time.time() - last.stat().st_mtime < 24 * 3600:
             return
-        print(f"Backup salvo em {backup.salvar_em_arquivo(engine, PASTA)}")
-    except ErroDominio as erro:
-        sys.exit(erro.mensagem)
+        print(f"Backup salvo em {backup.save_to_file(engine, FOLDER)}")
+    except DomainError as error:
+        sys.exit(error.message)
 
 
 if __name__ == "__main__":
