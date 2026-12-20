@@ -50,6 +50,9 @@ App pessoal de gestão de investimentos, de uso individual. Roda em localhost; d
 - Fundamentos valem por 24 h. O Yahoo publica alguns balanços brasileiros em dólar sem avisar (Petrobras, Vale): só usar razões dentro do mesmo balanço, salvo quando `_mesma_moeda` confirmar.
 - Pesos e limites do motor são editados em Ajustes (tabela `configuracoes`, chave `aporte`).
 
+- Backup: `servicos/backup.py` exporta todas as tabelas em JSON e restaura tudo ou nada, só na mesma versão de migração. `./run.py` salva um por dia em `dados/backups/`.
+- PWA: `public/sw.js` guarda só a interface; `/api` nunca vai para cache. Ao mudar o sw, troque o nome do cache.
+
 ## Design
 - Estilo Apple/iOS, mobile-first, claro e escuro. Cores só via tokens de `frontend/src/design/tokens.css`.
 - Alvos de toque ≥ 44px, contraste AA, foco visível, `prefers-reduced-motion`. Cor nunca é o único sinal.
@@ -60,4 +63,4 @@ App pessoal de gestão de investimentos, de uso individual. Roda em localhost; d
 3. Yahoo, cache, câmbio; tela de Carteira — concluída
 4. Visão Geral, snapshots, evolução — concluída
 5. Motor de aporte, fundamentos, tela de Aporte, histórico e desfazer — concluída
-6. PWA, acessibilidade, backup JSON, README, Tailscale
+6. PWA, acessibilidade, backup JSON, README, Tailscale — concluída

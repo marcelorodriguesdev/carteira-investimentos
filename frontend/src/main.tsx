@@ -11,6 +11,13 @@ import { Carteira } from './telas/Carteira'
 import { Metas } from './telas/Metas'
 import { VisaoGeral } from './telas/VisaoGeral'
 
+// Só no build servido pelo FastAPI: no `npm run dev`, o cache atrapalharia.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js').catch(() => {
+    // Sem service worker o app funciona igual, só não abre sem servidor.
+  })
+}
+
 const clienteConsultas = new QueryClient({
   // O servidor é local: "estar offline" não impede a consulta.
   defaultOptions: { queries: { retry: 1, networkMode: 'always' } },

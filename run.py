@@ -49,6 +49,8 @@ def main() -> None:
     preparar_front()
     rodar("uv", "run", "alembic", "upgrade", "head", em=BACKEND)
     rodar("uv", "run", "python", "-m", "scripts.seed", *(["--exemplos"] if args.exemplos else []), em=BACKEND)
+    # Uma cópia por dia, guardando as 30 mais recentes em dados/backups/.
+    rodar("uv", "run", "python", "-m", "scripts.backup", "--diario", em=BACKEND)
     rodar("uv", "run", "python", "-m", "app.main", em=BACKEND)
 
 

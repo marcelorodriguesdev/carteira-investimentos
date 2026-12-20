@@ -1,3 +1,4 @@
+import mimetypes
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -10,6 +11,9 @@ from app.autenticacao import exigir_usuario
 from app.config import Config, obter_config
 from app.erros import registrar_tratadores
 from app.rotas import aportes, ativos, carteira, categorias, tags
+
+
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
 def criar_app(config: Config | None = None) -> FastAPI:

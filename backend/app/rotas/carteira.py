@@ -1,11 +1,14 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 from app.erros import nao_encontrado
 from app.esquemas.carteira import AtualizacaoSaida, CarteiraSaida, TickerSaida
 from app.esquemas.visao_geral import VisaoGeralSaida
 from app.modelos import Categoria
 from app.rotas.comum import Provedor, Sessao
-from app.servicos import carteira, cotacoes, visao_geral
+from app.servicos import backup, carteira, cotacoes, visao_geral
 from app.servicos.ativos import normalizar_ticker
 
 rotas = APIRouter(tags=["carteira"])
@@ -36,3 +39,13 @@ def consultar_ticker(ticker: str, categoria_id: int, sessao: Sessao, provedor: P
     )
     sessao.commit()
     return dados
+
+
+@rotas.get("/backup", include_in_schema=False)
+def baixar_backup(sessao: Sessao):
+    """Mesmo conteúdo do script, para salvar pelo navegador ou pelo iPhone."""
+    nome = f"carteira-{datetime.now(UTC):%Y%m%d-%H%M%S}.json"
+    return JSONResponse(
+        backup.exportar(sessao.get_bind()),
+        headers={"Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store"},
+    )
