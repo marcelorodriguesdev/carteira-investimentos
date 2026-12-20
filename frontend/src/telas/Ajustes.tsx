@@ -1,4 +1,5 @@
 import { Card } from '../componentes/Card'
+import { ConfiguracaoAporte } from '../componentes/ConfiguracaoAporte'
 import { GestaoTags } from '../componentes/GestaoTags'
 import { Segmented } from '../componentes/Segmented'
 import { Tela } from '../componentes/Tela'
@@ -19,6 +20,9 @@ export function Ajustes() {
       </Card>
       <Card titulo="Tags">
         <GestaoTags />
+      </Card>
+      <Card titulo="Cálculo das sugestões">
+        <ConfiguracaoAporte />
       </Card>
     </Tela>
   )

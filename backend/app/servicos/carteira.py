@@ -11,6 +11,15 @@ from app.tipos import agora
 ATRASO = timedelta(minutes=30)
 
 
+def resumir_cambio(avaliador: Avaliador) -> dict | None:
+    cambio = avaliador.cotacao_cambio
+    return cambio and {
+        "valor": cambio.preco,
+        "atualizado_em": cambio.atualizado_em,
+        "atrasado": cambio.atualizado_em < agora() - ATRASO,
+    }
+
+
 def montar(sessao: Session) -> dict:
     """Visão completa da carteira. Só lê o banco: a tela nunca espera o Yahoo."""
     avaliador = Avaliador(sessao)
@@ -61,12 +70,7 @@ def montar(sessao: Session) -> dict:
         usadas.append(cambio.atualizado_em)
     return {
         "total": total,
-        "cambio": cambio
-        and {
-            "valor": cambio.preco,
-            "atualizado_em": cambio.atualizado_em,
-            "atrasado": cambio.atualizado_em < limite,
-        },
+        "cambio": resumir_cambio(avaliador),
         "cotacoes_em": max(usadas, default=None),
         "sem_preco": len(lista) - len(conhecidos),
         "categorias": por_categoria,

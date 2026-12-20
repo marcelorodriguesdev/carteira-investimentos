@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.erros import ErroDominio, nao_encontrado
 from app.esquemas.ativos import AtivoEdicao, AtivoNovo
 from app.mercado.base import MarketDataProvider
-from app.modelos import AporteItem, Ativo, Categoria, Fluxo, Tag, ValorManual
-from app.modelos.enums import ModoPreco, OrigemValor, Subtipo, TipoFluxo
+from app.modelos import Aporte, AporteItem, Ativo, Categoria, Fluxo, Tag, ValorManual
+from app.modelos.enums import ModoPreco, OrigemValor, StatusAporte, Subtipo, TipoFluxo
 from app.servicos import cotacoes, fluxos, snapshots
 from app.servicos.avaliacao import Avaliador
 from app.tipos import agora
@@ -92,7 +92,7 @@ def _aplicar(sessao: Session, ativo: Ativo, dados: AtivoEdicao) -> None:
         setattr(ativo, campo, getattr(dados, campo))
 
 
-def _concluir(sessao: Session) -> None:
+def concluir(sessao: Session) -> None:
     """Encerra toda alteração de posição: completa os fluxos e refaz o registro de hoje."""
     sessao.flush()
     fluxos.registrar_pendentes(sessao)
@@ -118,7 +118,7 @@ def criar(sessao: Session, provedor: MarketDataProvider, dados: AtivoNovo) -> At
         )
     sessao.add(ativo)
     sessao.flush()
-    _concluir(sessao)
+    concluir(sessao)
     return ativo
 
 
@@ -154,7 +154,7 @@ def editar(sessao: Session, provedor: MarketDataProvider, ativo_id: int, dados: 
             else:
                 entrada = (ativo.quantidade - quantidade_antes) * preco.valor
             fluxos.registrar(sessao, ativo, TipoFluxo.AJUSTE, entrada, avaliador.cambio)
-    _concluir(sessao)
+    concluir(sessao)
     return ativo
 
 
@@ -178,7 +178,7 @@ def remover(sessao: Session, ativo_id: int) -> str:
         ativo.arquivado_em = agora()
     else:
         sessao.delete(ativo)
-    _concluir(sessao)
+    concluir(sessao)
     return "arquivado" if tem_historico else "apagado"
 
 
@@ -214,7 +214,7 @@ def atualizar_valor(sessao: Session, ativo_id: int, valor: Decimal, movimentacao
     _definir_valor(ativo, valor)
     if movimentacao and fluxos.tem_fluxo(sessao, ativo_id):
         fluxos.registrar(sessao, ativo, TipoFluxo(origem.value), diferenca, Avaliador(sessao).cambio)
-    _concluir(sessao)
+    concluir(sessao)
     return ativo
 
 
@@ -227,6 +227,15 @@ def desfazer_valor(sessao: Session, ativo_id: int, valor_id: int) -> Ativo:
     if len(valores) == 1:
         raise ErroDominio("O valor do cadastro não pode ser desfeito", 409)
     desfeito, anterior = valores[0], valores[1]
+    if sessao.scalar(
+        select(
+            exists().where(
+                AporteItem.ativo_id == ativo_id, AporteItem.aporte_id == Aporte.id,
+                Aporte.data == desfeito.data, Aporte.status == StatusAporte.CONFIRMADO,
+            )
+        )
+    ):
+        raise ErroDominio("Este valor veio de um aporte. Desfaça o aporte no histórico", 409)
     if desfeito.origem in (OrigemValor.APORTE, OrigemValor.RESGATE) and fluxos.tem_fluxo(sessao, ativo_id):
         # Compensa em vez de apagar o fluxo: snapshots já gravados contavam com ele.
         fluxos.registrar(
@@ -234,7 +243,7 @@ def desfazer_valor(sessao: Session, ativo_id: int, valor_id: int) -> Ativo:
         )
     sessao.delete(desfeito)
     _definir_valor(ativo, anterior.valor)
-    _concluir(sessao)
+    concluir(sessao)
     return ativo
 
 

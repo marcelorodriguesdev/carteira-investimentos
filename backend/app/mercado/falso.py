@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from app.dominio.fundamentos import Fundamentos
 from app.mercado.base import TICKER_CAMBIO, DadosCotacao, MotivoFalha
 
 
@@ -8,6 +9,7 @@ class ProvedorFalso:
 
     def __init__(self):
         self.dados: dict[str, DadosCotacao] = {}
+        self.empresas: dict[str, Fundamentos] = {}
         self.fora_do_ar = False
         self.pedidos: list[list[str]] = []
 
@@ -24,3 +26,8 @@ class ProvedorFalso:
         if self.fora_do_ar:
             return dict.fromkeys(tickers, MotivoFalha.INDISPONIVEL)
         return {t: self.dados.get(t, MotivoFalha.NAO_ENCONTRADO) for t in tickers}
+
+    def fundamentos(self, tickers: list[str]) -> dict[str, Fundamentos | MotivoFalha]:
+        if self.fora_do_ar:
+            return dict.fromkeys(tickers, MotivoFalha.INDISPONIVEL)
+        return {t: self.empresas.get(t, MotivoFalha.NAO_ENCONTRADO) for t in tickers}

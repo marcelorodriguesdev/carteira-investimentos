@@ -5,13 +5,15 @@ import { MensagemErro } from './Estado'
 interface Props {
   rotulo: string
   aviso: string
+  /** Texto do botão que confirma. */
+  acao?: string
   pendente: boolean
   erro: Error | null
   aoConfirmar: () => void
 }
 
 /** Pede confirmação no próprio lugar, sem abrir outra janela. */
-export function BotaoRemover({ rotulo, aviso, pendente, erro, aoConfirmar }: Props) {
+export function BotaoRemover({ rotulo, aviso, acao = 'Remover', pendente, erro, aoConfirmar }: Props) {
   const [confirmando, setConfirmando] = useState(false)
   if (!confirmando) {
     return (
@@ -29,7 +31,7 @@ export function BotaoRemover({ rotulo, aviso, pendente, erro, aoConfirmar }: Pro
           Cancelar
         </Botao>
         <Botao variante="secundario" className="text-erro!" disabled={pendente} onClick={aoConfirmar}>
-          Remover
+          {acao}
         </Botao>
       </div>
     </div>
