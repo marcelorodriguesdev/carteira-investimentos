@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarDinheiro, formatarPercentual } from './formato'
+import { formatarDinheiro, formatarPercentual, formatarQuantidade, lerDecimal, paraCampo } from './formato'
 
 describe('formatarDinheiro', () => {
   it.each([
@@ -22,4 +22,33 @@ it.each([
   ['0', '0%'],
 ])('formatarPercentual %s', (valor, esperado) => {
   expect(formatarPercentual(valor)).toBe(esperado)
+})
+
+describe('lerDecimal', () => {
+  it.each([
+    ['1234,56', 2, '1234.56'],
+    ['1.234,56', 2, '1234.56'],
+    ['R$ 1.234', 2, '1234'],
+    ['1234.5', 2, '1234.5'],
+    ['1.234.567', 8, '1234567'],
+    ['0.015', 8, '0.015'],
+    ['0,00000001', 8, '0.00000001'],
+    ['0', 2, '0'],
+    ['1.234', 8, null], // ambíguo
+    ['1,234.56', 2, null],
+    ['12.34,5', 2, null],
+    ['1,005', 2, null],
+    ['-1', 2, null],
+    ['abc', 2, null],
+    ['', 2, null],
+  ])('%s com %i casas', (texto, casas, esperado) => {
+    expect(lerDecimal(texto, casas)).toBe(esperado)
+  })
+})
+
+it('quantidade e campo', () => {
+  expect(formatarQuantidade('1234.500000')).toBe('1.234,5')
+  expect(paraCampo('1234.500000')).toBe('1234,5')
+  expect(paraCampo('0.000000010000')).toBe('0,00000001')
+  expect(paraCampo(null)).toBe('')
 })

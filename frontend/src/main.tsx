@@ -7,6 +7,8 @@ import { Navegacao } from './componentes/Navegacao'
 import { Tela } from './componentes/Tela'
 import './design/tokens.css'
 import { Ajustes } from './telas/Ajustes'
+import { Carteira } from './telas/Carteira'
+import { Metas } from './telas/Metas'
 import { VisaoGeral } from './telas/VisaoGeral'
 
 const clienteConsultas = new QueryClient({
@@ -22,14 +24,7 @@ createRoot(document.getElementById('raiz')!).render(
         <div className="md:pl-60">
           <Routes>
             <Route path="/" element={<VisaoGeral />} />
-            <Route
-              path="/carteira"
-              element={
-                <Tela titulo="Carteira">
-                  <EmBreve icone="carteira" titulo="Nenhum ativo por aqui" texto="O cadastro chega na Fase 2 e as cotações, na Fase 3." />
-                </Tela>
-              }
-            />
+            <Route path="/carteira" element={<Carteira />} />
             <Route
               path="/aporte"
               element={
@@ -38,14 +33,7 @@ createRoot(document.getElementById('raiz')!).render(
                 </Tela>
               }
             />
-            <Route
-              path="/metas"
-              element={
-                <Tela titulo="Metas">
-                  <EmBreve icone="metas" titulo="Defina a carteira ideal" texto="Os controles de meta chegam na Fase 2." />
-                </Tela>
-              }
-            />
+            <Route path="/metas" element={<Metas />} />
             <Route path="/ajustes" element={<Ajustes />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

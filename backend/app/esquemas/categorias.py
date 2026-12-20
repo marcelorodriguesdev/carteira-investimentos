@@ -1,13 +1,13 @@
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import Field
 
+from app.esquemas.comum import DecimalTexto, Entrada, Saida
 from app.modelos.enums import Moeda
 
 
-class CategoriaSaida(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
+class CategoriaSaida(Saida):
     id: int
     slug: str
     nome: str
@@ -15,3 +15,8 @@ class CategoriaSaida(BaseModel):
     moeda_base: Moeda
     cor: str
     ordem: int
+
+
+class MetaEntrada(Entrada):
+    categoria_id: int
+    meta_percentual: Annotated[DecimalTexto, Field(ge=0, le=100, decimal_places=2)]

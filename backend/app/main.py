@@ -5,7 +5,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.autenticacao import exigir_usuario
 from app.config import Config, obter_config
-from app.rotas import categorias
+from app.erros import registrar_tratadores
+from app.rotas import ativos, categorias, tags
 
 
 def criar_app(config: Config | None = None) -> FastAPI:
@@ -15,8 +16,11 @@ def criar_app(config: Config | None = None) -> FastAPI:
     # Impede que um site externo alcance o app local por DNS rebinding.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.lista_hosts)
 
+    registrar_tratadores(app)
+
     api = APIRouter(prefix="/api", dependencies=[Depends(exigir_usuario)])
-    api.include_router(categorias.rotas)
+    for modulo in (categorias, ativos, tags):
+        api.include_router(modulo.rotas)
 
     @api.get("/saude")
     def saude():

@@ -28,3 +28,35 @@ export function formatarPercentual(valor: Valor, casas = 2) {
   const d = new Decimal(valor).toDecimalPlaces(casas, Decimal.ROUND_HALF_UP)
   return `${d.lt(0) ? '−' : ''}${agrupar(d, d.decimalPlaces(), SEPARADORES.BRL)}%`
 }
+
+/** 1.234,5: quantidade em pt-BR, sem zeros à direita. */
+export function formatarQuantidade(valor: Valor) {
+  const d = new Decimal(valor)
+  return agrupar(d, d.decimalPlaces(), SEPARADORES.BRL)
+}
+
+/** Valor pronto para editar em um campo: vírgula decimal, sem milhar. */
+export function paraCampo(valor: Valor | null) {
+  return valor === null ? '' : new Decimal(valor).toFixed().replace('.', ',')
+}
+
+/**
+ * Lê um número digitado em pt-BR e devolve o texto decimal da API, ou null se inválido.
+ * Recusa o que é ambíguo: em quantidade, "1.234" pode ser mil ou um vírgula dois.
+ */
+export function lerDecimal(digitado: string, casas: number): string | null {
+  const texto = digitado.replace(/\s|R\$|US\$/g, '')
+  let normal: string
+  if (/^\d+(,\d+)?$/.test(texto) || /^[1-9]\d{0,2}(\.\d{3})+,\d+$/.test(texto)) {
+    normal = texto.replaceAll('.', '').replace(',', '.')
+  } else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(texto)) {
+    if (casas > 2 && texto.split('.').length === 2) return null
+    normal = texto.replaceAll('.', '')
+  } else if (/^\d+\.\d+$/.test(texto)) {
+    normal = texto
+  } else {
+    return null
+  }
+  const d = new Decimal(normal)
+  return d.decimalPlaces() > casas ? null : d.toFixed()
+}

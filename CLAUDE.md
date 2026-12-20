@@ -34,6 +34,9 @@ App pessoal de gestão de investimentos, de uso individual. Roda em localhost; d
 - Metas somam 100%; salvar fica bloqueado enquanto não somarem.
 - Rendimento desconta os `fluxos` (aportes, cadastros, ajustes de quantidade, resgates).
 - Ativo com histórico é arquivado, não apagado.
+- A moeda do ativo vem da categoria e não muda depois do cadastro. Tickers são completados (`petr4` → `PETR4.SA`, `btc` → `BTC-USD`).
+- Valor manual só muda por `POST /api/ativos/{id}/valores`, que grava o histórico; a edição do ativo não o altera.
+- Os `fluxos` ainda não são gravados: começam na Fase 3, quando houver câmbio e preço para avaliá-los.
 - Confirmação de aporte é uma única transação, idempotente por `chave_idempotencia`.
 - Motor de aporte em `app/dominio/`: funções puras, sem banco nem rede.
 
@@ -43,7 +46,7 @@ App pessoal de gestão de investimentos, de uso individual. Roda em localhost; d
 
 ## Fases (parar ao fim de cada uma, com testes passando e resumo curto)
 1. Fundação — concluída
-2. CRUD de categorias, ativos, tags e valores manuais; tela de Metas
+2. CRUD de categorias, ativos, tags e valores manuais; tela de Metas — concluída
 3. Yahoo, cache, câmbio; tela de Carteira
 4. Visão Geral, snapshots, evolução
 5. Motor de aporte, fundamentos, tela de Aporte, histórico e desfazer

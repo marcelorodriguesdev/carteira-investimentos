@@ -1,12 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Cor } from '../lib/cores'
 import type { Moeda } from '../lib/formato'
-import { buscar } from './cliente'
+import { api } from './cliente'
 
-export type Cor = 'azul' | 'laranja' | 'roxo' | 'verde'
+export type SlugCategoria = 'stocks' | 'renda-fixa-br' | 'cripto' | 'acoes-brasileiras'
 
 export interface Categoria {
   id: number
-  slug: string
+  slug: SlugCategoria
   nome: string
   meta_percentual: string
   moeda_base: Moeda
@@ -14,6 +15,18 @@ export interface Categoria {
   ordem: number
 }
 
+const CHAVE = ['categorias']
+
 export function useCategorias() {
-  return useQuery({ queryKey: ['categorias'], queryFn: () => buscar<Categoria[]>('/categorias') })
+  return useQuery({ queryKey: CHAVE, queryFn: () => api<Categoria[]>('/categorias') })
+}
+
+export function useSalvarMetas() {
+  const consultas = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (metas: { categoria_id: number; meta_percentual: string }[]) =>
+      api<Categoria[]>('/categorias/metas', 'PUT', metas),
+    onSuccess: (categorias) => consultas.setQueryData(CHAVE, categorias),
+  })
 }

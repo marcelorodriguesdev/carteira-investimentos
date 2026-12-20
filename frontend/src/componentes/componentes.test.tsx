@@ -38,7 +38,10 @@ it('Sheet abre com nome acessível, fecha e devolve a rolagem', () => {
   expect(document.documentElement.style.overflow).toBe('hidden')
 
   fireEvent.click(screen.getByText('conteúdo'))
+  fireEvent.pointerDown(screen.getByText('conteúdo'))
+  fireEvent.click(dialogo)
   expect(aoFechar).not.toHaveBeenCalled()
+  fireEvent.pointerDown(dialogo)
   fireEvent.click(dialogo)
   fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
   expect(aoFechar).toHaveBeenCalledTimes(2)
