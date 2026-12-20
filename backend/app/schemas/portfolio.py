@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from app.schemas.assets import AssetOut
@@ -24,12 +24,21 @@ class FxRateOut(Output):
     stale: bool
 
 
+class PerformanceOut(Output):
+    invested: Decimal
+    gain: Decimal
+    percent: Decimal
+    since: date | None
+    annual_percent: Decimal | None
+
+
 class RowOut(Output):
     asset: AssetOut
     price: PriceOut | None
     value: ValueOut | None
     category_percent: Decimal | None
     portfolio_percent: Decimal | None
+    performance: PerformanceOut | None = None  # manually valued assets only
 
 
 class CategoryTotal(Output):

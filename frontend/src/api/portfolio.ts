@@ -22,6 +22,17 @@ export interface Row {
   value: Value | null
   category_percent: string | null
   portfolio_percent: string | null
+  /** What a manually valued asset earned, in its own currency. */
+  performance: Performance | null
+}
+
+export interface Performance {
+  invested: string
+  gain: string
+  percent: string
+  since: string | null
+  /** Only with a single application held for 30 days or more. */
+  annual_percent: string | null
 }
 
 export interface PortfolioData {

@@ -1,9 +1,15 @@
 from datetime import timedelta
+from decimal import Decimal
+
+from sqlalchemy import select
 
 from sqlalchemy.orm import Session
 
 from app.domain.currency import percent, add_up
-from app.services import assets, categories
+from app.domain.returns import asset_performance
+from app.models import Asset, CashFlow
+from app.models.enums import CashFlowType, Currency, PricingMode
+from app.services import assets, categories, snapshots
 from app.services.pricing import Pricer
 from app.types import now
 
@@ -41,6 +47,7 @@ def build(session: Session) -> dict:
             }
         )
 
+    performances = _performances(session, [a for a in known if a.pricing_mode == PricingMode.MANUAL], values)
     rows = []
     used = []
     for asset in asset_list:
@@ -62,6 +69,7 @@ def build(session: Session) -> dict:
                 "session_change": pricer.session_change(asset),
                 "category_percent": value and percent(value, totals[asset.category_id]),
                 "portfolio_percent": value and percent(value, total),
+                "performance": performances.get(asset.id),
             }
         )
 
@@ -76,3 +84,35 @@ def build(session: Session) -> dict:
         "categories": by_category,
         "rows": rows,
     }
+
+
+def _performances(session: Session, asset_list: list[Asset], values: dict) -> dict:
+    """Gain of each manually valued asset, in its own currency, from its cash flows."""
+    if not asset_list:
+        return {}
+    flows = session.scalars(
+        select(CashFlow).where(CashFlow.asset_id.in_([a.id for a in asset_list])).order_by(CashFlow.data, CashFlow.id)
+    ).all()
+    today = snapshots.today()
+    result = {}
+    for asset in asset_list:
+        brl = asset.currency == Currency.BRL
+        own = [f for f in flows if f.asset_id == asset.id]
+        amount = (lambda f: f.amount_brl) if brl else (lambda f: f.amount_usd)
+        registration = [amount(f) for f in own if f.kind == CashFlowType.REGISTRATION]
+        later = [amount(f) for f in own if f.kind not in (CashFlowType.REGISTRATION, CashFlowType.REMOVAL)]
+        first = own[0].data.astimezone(snapshots.TIMEZONE).date() if own else None
+        current = values[asset.id].brl if brl else values[asset.id].usd
+        if current is None:
+            continue
+        performance = asset_performance(
+            current,
+            sum(registration, Decimal(0)) if registration else None,
+            later,
+            asset.invested_amount,
+            asset.applied_at or first,
+            today,
+        )
+        if performance:
+            result[asset.id] = performance
+    return result

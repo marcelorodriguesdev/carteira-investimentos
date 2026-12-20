@@ -39,6 +39,7 @@ ativo = asset, carteira = portfolio, aporte = contribution, categoria = category
 - Within a category, the split follows the ratings unless the owner sets `Asset.category_target` on every asset (Metas › Dentro de cada categoria, `PUT /api/categories/{id}/asset-targets`, summing 100%). Then money follows each asset's gap, like between categories; 0% or unset gets nothing.
 - Targets add up to 100%; saving is blocked until they do.
 - Gain discounts `cash_flows` (contributions, registrations, quantity adjustments, withdrawals).
+- Per-asset performance (manually valued assets, `RowOut.performance`): invested = `invested_amount` if set, else the registration flows, plus later flows; since = `applied_at` or the first flow. The annual rate only shows with a single application held 30+ days.
 - An asset with history is archived, not deleted.
 - The asset currency comes from the category and never changes after registration. Tickers are completed (`petr4` → `PETR4.SA`, `btc` → `BTC-USD`).
 - A manual value only changes through `POST /api/assets/{id}/values`, which keeps the history; editing the asset does not change it.

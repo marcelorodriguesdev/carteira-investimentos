@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.schemas.common import DecimalText, Money, Input, Price, Quantity, Output, text
 from app.schemas.tags import TagOut
@@ -19,9 +19,17 @@ class AssetUpdate(Input):
     rating: Annotated[DecimalText, Field(ge=0, le=10, multiple_of=1)] | None = None
     on_watchlist: bool = False
     invested_amount: Money | None = None
+    applied_at: date | None = None
     maturity: text(60) | None = None
     rate_index: text(60) | None = None
     tag_ids: list[int] = []
+
+    @field_validator("applied_at")
+    @classmethod
+    def _not_in_the_future(cls, value: date | None) -> date | None:
+        if value and value > date.today():
+            raise ValueError("A data da aplicação não pode estar no futuro")
+        return value
 
 
 class NewAsset(AssetUpdate):
@@ -44,6 +52,7 @@ class AssetOut(Output):
     category_target: Decimal | None
     on_watchlist: bool
     invested_amount: Decimal | None
+    applied_at: date | None
     maturity: str | None
     rate_index: str | None
     updated_at: datetime

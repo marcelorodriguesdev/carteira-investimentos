@@ -50,6 +50,9 @@ interface Props {
   onDone: () => void
 }
 
+/** Today in the local timezone, as the date field expects. */
+const today = () => new Date().toLocaleDateString('sv-SE')
+
 export function AssetForm({ categories, initialCategory, asset, onDone }: Props) {
   const [fields, setFields] = useState({
     categoryId: asset?.category_id ?? initialCategory ?? categories[0]!.id,
@@ -63,6 +66,7 @@ export function AssetForm({ categories, initialCategory, asset, onDone }: Props)
     rating: asset?.rating ? String(Number(asset.rating)) : '',
     watch: asset?.on_watchlist ?? false,
     investedAmount: toField(asset?.invested_amount ?? null),
+    appliedAt: asset?.applied_at ?? '',
     maturity: asset?.maturity ?? '',
     rate_index: asset?.rate_index ?? '',
     tags: asset?.tags ?? [],
@@ -133,6 +137,7 @@ export function AssetForm({ categories, initialCategory, asset, onDone }: Props)
       rating: fields.rating || null,
       on_watchlist: fields.watch,
       invested_amount: investedAmount,
+      applied_at: fields.appliedAt || null,
       maturity: (fixedIncome && fields.maturity.trim()) || null,
       rate_index: (fixedIncome && fields.rate_index.trim()) || null,
       tag_ids: fields.tags.map((t) => t.id),
@@ -284,13 +289,28 @@ export function AssetForm({ categories, initialCategory, asset, onDone }: Props)
         </div>
       )}
 
-      <Field
-        label={`Valor aplicado (${symbol}), opcional`}
-        inputMode="decimal"
-        value={fields.investedAmount}
-        error={errors.investedAmount}
-        onChange={(e) => change({ investedAmount: e.target.value })}
-      />
+      <div className="grid grid-cols-2 gap-3">
+        <Field
+          label={`Valor aplicado (${symbol}), opcional`}
+          inputMode="decimal"
+          value={fields.investedAmount}
+          error={errors.investedAmount}
+          onChange={(e) => change({ investedAmount: e.target.value })}
+        />
+        <Field
+          label="Data da aplicação, opcional"
+          type="date"
+          max={today()}
+          value={fields.appliedAt}
+          onChange={(e) => change({ appliedAt: e.target.value })}
+        />
+      </div>
+      {mode === 'manual' && (
+        <p className="-mt-2 text-caption text-secondary">
+          Com o valor e a data, o app mostra quanto a aplicação rendeu, inclusive ao ano. Sem eles, conta a partir do
+          cadastro.
+        </p>
+      )}
 
       <ErrorMessage error={create.error ?? update.error} />
       <Button type="submit" disabled={pending}>

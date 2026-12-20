@@ -89,7 +89,7 @@ def _apply(session: Session, asset: Asset, data: AssetUpdate) -> None:
     asset.tags = tags
     for field in (
         "name", "subtype", "quantity", "manual_price", "rating", "on_watchlist",
-        "invested_amount", "maturity", "rate_index",
+        "invested_amount", "applied_at", "maturity", "rate_index",
     ):
         setattr(asset, field, getattr(data, field))
 

@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, String, Table
+from sqlalchemy import CheckConstraint, Date, Column, ForeignKey, String, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -56,6 +56,7 @@ class Asset(Base):
     category_target: Mapped[Decimal | None] = mapped_column(percent_type())
     on_watchlist: Mapped[bool] = mapped_column(default=False)
     invested_amount: Mapped[Decimal | None] = mapped_column(money_type())
+    applied_at: Mapped[date | None] = mapped_column(Date)  # when the money was applied, if the owner says
     maturity: Mapped[str | None] = mapped_column(String(60))
     rate_index: Mapped[str | None] = mapped_column(String(60))
     archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime())

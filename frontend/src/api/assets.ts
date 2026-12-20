@@ -22,6 +22,8 @@ export interface AssetUpdate {
   rating: string | null
   on_watchlist: boolean
   invested_amount: string | null
+  /** Day the money was applied (YYYY-MM-DD). */
+  applied_at: string | null
   maturity: string | null
   rate_index: string | null
   tag_ids: number[]

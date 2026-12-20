@@ -232,3 +232,46 @@ def test_values_at_the_limit_do_not_break(api, provider):
     refresh(api)
     create(api, market(quantity="10000000000", manual_price="10000000"))
     assert api.get("/api/portfolio").json()["total"]["usd"] == "100000000000000000.00"
+
+
+# Performance of manually valued assets
+
+
+def performance(api, name="CDB"):  # noqa: F811
+    rows = api.get("/api/portfolio").json()["rows"]
+    return next(r for r in rows if r["asset"]["name"] == name)["performance"]
+
+
+def test_performance_uses_applied_amount_and_date(api):  # noqa: F811
+    from app.services import snapshots
+
+    applied = snapshots.today() - timedelta(days=365)
+    create(api, manual(invested_amount="3000.00", applied_at=applied.isoformat()))
+    refresh(api)
+    p = performance(api)
+    assert (p["invested"], p["gain"], p["percent"]) == ("3000.00", "1000.00", "33.33")
+    assert p["since"] == applied.isoformat()
+    assert p["annual_percent"] == "33.33"
+
+
+def test_performance_follows_value_updates_and_money_in(api):  # noqa: F811
+    url = f"/api/assets/{create(api, manual())}/values"
+    refresh(api)
+    assert performance(api)["gain"] == "0.00"
+    api.post(url, json={"value": "4400", "is_flow": False})  # gain
+    p = performance(api)
+    assert (p["invested"], p["gain"], p["percent"]) == ("4000.00", "400.00", "10.00")
+    api.post(url, json={"value": "5400", "is_flow": True})  # R$ 1,000 more applied
+    p = performance(api)
+    assert (p["invested"], p["gain"], p["annual_percent"]) == ("5000.00", "400.00", None)
+
+
+def test_market_assets_have_no_performance(api):  # noqa: F811
+    create(api, market())
+    refresh(api)
+    assert performance(api, "VOO") is None
+
+
+def test_applied_date_cannot_be_invalid(api):  # noqa: F811
+    assert api.post("/api/assets", json=manual(applied_at="31/02/2025")).status_code == 422
+    assert api.post("/api/assets", json=manual(applied_at="2999-01-01")).status_code == 422

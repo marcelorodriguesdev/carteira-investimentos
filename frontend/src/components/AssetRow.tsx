@@ -1,12 +1,13 @@
 import type { Row } from '../api/portfolio'
-import { formatPercent, formatPrice, formatQuantity } from '../lib/format'
+import { formatPercent, formatPrice, formatQuantity, signedMoney, signedPercent } from '../lib/format'
+import { longDay, parseDay } from '../lib/dates'
 import { showValue, other } from '../lib/currency'
 import { timeAgo } from '../lib/time'
 import { TagLabel } from './TagLabel'
 
 /** One asset in the list. The native currency is always highlighted, whatever the picker says. */
 export function AssetRow({ row, now, onPress }: { row: Row; now: number; onPress: () => void }) {
-  const { asset, price, value } = row
+  const { asset, price, value, performance } = row
   const hasPosition = asset.pricing_mode === 'manual' ? Number(asset.manual_value) > 0 : Number(asset.quantity) > 0
   const quote = price && formatPrice(price.value, asset.currency)
 
@@ -49,6 +50,15 @@ export function AssetRow({ row, now, onPress }: { row: Row; now: number; onPress
       <span className={`text-right text-body ${hasPosition && value ? 'font-medium text-foreground' : ''}`}>{primary}</span>
       <span>{merge(identification)}</span>
       <span className="text-right">{hasPosition && value && showValue(value, other(asset.currency))}</span>
+      {performance && (
+        <span className="col-span-2">
+          <span className={`font-medium ${Number(performance.gain) < 0 ? 'text-danger' : 'text-success'}`}>
+            Rendeu {signedMoney(performance.gain, asset.currency)} ({signedPercent(performance.percent)})
+          </span>
+          {performance.annual_percent && ` · ${formatPercent(performance.annual_percent, 1)} ao ano`}
+          {performance.since && ` · desde ${longDay(parseDay(performance.since))}`}
+        </span>
+      )}
       {[weights, [statusText]].map(
         (parts, i) =>
           merge(parts) && (
