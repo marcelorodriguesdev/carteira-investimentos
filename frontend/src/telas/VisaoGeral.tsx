@@ -19,7 +19,7 @@ export function VisaoGeral() {
   const categorias = useCategorias()
 
   return (
-    <Tela titulo="Visão Geral" comMoeda>
+    <Tela titulo="Visão Geral" comMoeda larga>
       {!visao.data || !categorias.data ? (
         <Card>
           <Estado
@@ -41,12 +41,16 @@ export function VisaoGeral() {
 
 function Painel({ dados, categorias }: { dados: DadosVisaoGeral; categorias: Categoria[] }) {
   return (
-    <>
+    // Duas colunas no Mac; no celular, uma só, na mesma ordem de leitura.
+    <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
+      <div className="grid gap-4">
       <ResumoCarteira titulo="Patrimônio" carteira={dados}>
         <Rendimentos variacoes={dados.variacoes} />
       </ResumoCarteira>
       <ProximoAporte dados={dados} categorias={categorias} />
       <GraficoEvolucao evolucao={dados.evolucao} />
+      </div>
+      <div className="grid gap-4">
       <CarteiraEMetas dados={dados} categorias={categorias} />
       {(dados.altas.length > 0 || dados.baixas.length > 0) && (
         <Card titulo="Maiores altas e baixas">
@@ -59,7 +63,8 @@ function Painel({ dados, categorias }: { dados: DadosVisaoGeral; categorias: Cat
         </Card>
       )}
       {dados.tags.length > 0 && <PorTag dados={dados} />}
-    </>
+      </div>
+    </div>
   )
 }
 
