@@ -1,0 +1,14 @@
+# Dados pessoais: nunca versionar
+/dados/*
+!/dados/.gitkeep
+*.db
+*.db-*
+.env
+
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store

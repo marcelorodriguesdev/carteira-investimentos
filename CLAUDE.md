@@ -1,0 +1,50 @@
+# Carteira
+
+App pessoal de gestão de investimentos, de uso individual. Roda em localhost; depois, PWA no iPhone via Tailscale.
+
+## Stack (não trocar sem perguntar ao usuário)
+- Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, SQLite (Postgres só mudando a URL). Dependências com uv.
+- Mercado: yfinance, sem chaves de API, sempre atrás de `MarketDataProvider` (`backend/app/mercado/`).
+- Frontend: React, Vite, TypeScript, Tailwind, Recharts. O FastAPI serve o build.
+
+## Comandos
+- Subir tudo: `./run.py` (na raiz)
+- Ativos de exemplo fictícios: `./run.py --exemplos`
+- Testes do backend: `cd backend && uv run pytest`
+- Nova migração: `cd backend && uv run alembic revision --autogenerate -m "descricao"`
+- Front: `cd frontend && npm test`, `npm run build` (inclui checagem de tipos), `npm run dev` (proxy para a porta 8000)
+
+## Regras inegociáveis
+- **Dinheiro é Decimal, nunca float.** No banco, usar os tipos de `app/tipos.py`: o SQLite os guarda como texto, então somar e ordenar valores em Python, não em SQL. Na API, trafegam como string. No front, usar `decimal.js`.
+- **O front nunca chama APIs externas.** Só o backend, e só o Yahoo. Sem telemetria, fontes ou scripts de terceiros.
+- **Testes nunca acessam a rede** (pytest-socket bloqueia). Usar um provedor falso.
+- Código, interface e mensagens em português do Brasil. Formatos: `R$ 1.234,56` e `US$ 1,234.56`.
+- Dados pessoais ficam em `dados/`, fora do git. Nunca colocar valores reais do usuário em seed, testes ou documentação.
+- Mudança de esquema só por migração Alembic.
+
+## Regras de moeda
+- Stocks e Cripto: valor primário em USD, equivalente em BRL como texto secundário.
+- Renda Fixa BR e Ações Brasileiras: valor primário em BRL.
+- O toggle R$/US$ muda totais e gráficos; as linhas de ativos mantêm a moeda nativa em destaque.
+- Aportes são digitados em BRL; o câmbio usado é gravado e pode ser editado na revisão.
+
+## Decisões de domínio
+- Ativos `.SA` são comprados em cotas inteiras (configurável); Stocks e Cripto são fracionados.
+- Nota 0 = não sugerir aporte. Nota vazia = neutra (5).
+- Metas somam 100%; salvar fica bloqueado enquanto não somarem.
+- Rendimento desconta os `fluxos` (aportes, cadastros, ajustes de quantidade, resgates).
+- Ativo com histórico é arquivado, não apagado.
+- Confirmação de aporte é uma única transação, idempotente por `chave_idempotencia`.
+- Motor de aporte em `app/dominio/`: funções puras, sem banco nem rede.
+
+## Design
+- Estilo Apple/iOS, mobile-first, claro e escuro. Cores só via tokens de `frontend/src/design/tokens.css`.
+- Alvos de toque ≥ 44px, contraste AA, foco visível, `prefers-reduced-motion`. Cor nunca é o único sinal.
+
+## Fases (parar ao fim de cada uma, com testes passando e resumo curto)
+1. Fundação — concluída
+2. CRUD de categorias, ativos, tags e valores manuais; tela de Metas
+3. Yahoo, cache, câmbio; tela de Carteira
+4. Visão Geral, snapshots, evolução
+5. Motor de aporte, fundamentos, tela de Aporte, histórico e desfazer
+6. PWA, acessibilidade, backup JSON, README, Tailscale

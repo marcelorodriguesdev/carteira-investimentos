@@ -1,0 +1,187 @@
+@import 'tailwindcss';
+
+/* light-dark() segue color-scheme: automático por padrão, fixo com data-tema. */
+:root {
+  color-scheme: light dark;
+
+  --cor-fundo: light-dark(#f2f2f7, #000000);
+  --cor-cartao: light-dark(#ffffff, #1c1c1e);
+  --cor-elevado: light-dark(#ffffff, #2c2c2e);
+  --cor-preenchimento: light-dark(#e6e6eb, #2c2c2e);
+  --cor-selecionado: light-dark(#ffffff, #636366);
+  --cor-texto: light-dark(#000000, #ffffff);
+  --cor-secundario: light-dark(#63636a, #a1a1a8);
+  --cor-divisor: light-dark(#3c3c4326, #54545899);
+  --cor-material: light-dark(#f9f9fbcc, #1c1c1ecc);
+
+  /* Destaque usado em texto: mais escuro que o azul do iOS para cumprir AA. */
+  --cor-destaque: light-dark(#0a63cc, #4da3ff);
+  --cor-botao: #0a63cc;
+
+  /* Cores de sistema, para marcas e gráficos; nunca para texto. */
+  --cor-azul: light-dark(#007aff, #0a84ff);
+  --cor-laranja: light-dark(#ff9500, #ff9f0a);
+  --cor-roxo: light-dark(#af52de, #bf5af2);
+  --cor-verde: light-dark(#34c759, #30d158);
+
+  --sombra-cartao: 0 1px 2px light-dark(#0000000a, #0000), 0 8px 24px light-dark(#0000000d, #0000);
+  --mola: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root[data-tema='claro'] {
+  color-scheme: light;
+}
+
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: -apple-system, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif;
+
+  --color-fundo: var(--cor-fundo);
+  --color-cartao: var(--cor-cartao);
+  --color-elevado: var(--cor-elevado);
+  --color-preenchimento: var(--cor-preenchimento);
+  --color-selecionado: var(--cor-selecionado);
+  --color-texto: var(--cor-texto);
+  --color-secundario: var(--cor-secundario);
+  --color-divisor: var(--cor-divisor);
+  --color-material: var(--cor-material);
+  --color-destaque: var(--cor-destaque);
+  --color-botao: var(--cor-botao);
+  --color-azul: var(--cor-azul);
+  --color-laranja: var(--cor-laranja);
+  --color-roxo: var(--cor-roxo);
+  --color-verde: var(--cor-verde);
+
+  --radius-cartao: 20px;
+  --radius-folha: 24px;
+  --shadow-cartao: var(--sombra-cartao);
+  --ease-mola: var(--mola);
+
+  --text-titulo-grande: 2.125rem;
+  --text-titulo-grande--line-height: 1.2;
+  --text-titulo-grande--letter-spacing: -0.02em;
+  --text-titulo-grande--font-weight: 700;
+  --text-titulo: 1.25rem;
+  --text-titulo--line-height: 1.3;
+  --text-titulo--letter-spacing: -0.01em;
+  --text-titulo--font-weight: 600;
+  --text-corpo: 1.0625rem;
+  --text-corpo--line-height: 1.4;
+  --text-nota: 0.8125rem;
+  --text-nota--line-height: 1.4;
+}
+
+@layer base {
+  body {
+    background: var(--cor-fundo);
+    color: var(--cor-texto);
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--cor-destaque);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after,
+    *::backdrop {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility material {
+  background: var(--cor-material);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--cor-cartao);
+    backdrop-filter: none;
+  }
+}
+
+/* Folha: sobe da borda no celular; janela central em telas largas. */
+.folha {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 90dvh;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0;
+  background: var(--cor-elevado);
+  color: var(--cor-texto);
+  transform: translateY(100%);
+  transition:
+    transform 0.4s var(--mola),
+    opacity 0.25s,
+    overlay 0.4s allow-discrete,
+    display 0.4s allow-discrete;
+}
+
+.folha[open] {
+  transform: none;
+}
+
+.folha::backdrop {
+  background: #0006;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    overlay 0.4s allow-discrete,
+    display 0.4s allow-discrete;
+}
+
+.folha[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .folha[open] {
+    transform: translateY(100%);
+  }
+
+  .folha[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .folha {
+    inset: 0;
+    width: 30rem;
+    height: fit-content;
+    margin: auto;
+    border-radius: 24px;
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  .folha[open] {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .folha[open] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+}
