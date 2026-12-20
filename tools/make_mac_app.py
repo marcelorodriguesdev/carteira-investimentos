@@ -115,7 +115,7 @@ def main() -> None:
     (APP / "Contents" / "MacOS").mkdir(parents=True)
     (APP / "Contents" / "Resources").mkdir()
     (APP / "Contents" / "Info.plist").write_text(PLIST)
-    launcher = APP / "Contents" / "MacOS" / "portfolio"
+    launcher = APP / "Contents" / "MacOS" / "carteira"
     launcher.write_text(LAUNCHER)
     launcher.chmod(0o755)
     with tempfile.TemporaryDirectory() as folder:
