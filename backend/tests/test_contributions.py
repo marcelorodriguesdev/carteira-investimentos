@@ -298,3 +298,55 @@ def test_settings(api):  # noqa: F811
     assert api.get("/api/settings/contribution").json()["current"]["weight_buffett"] == "50"
     bad = initial["current"] | {"pe_cheap": "40"}
     assert "barato" in api.put("/api/settings/contribution", json=bad).json()["detail"]
+
+
+# Targets within a category
+
+
+def asset_targets(api, category, targets):  # noqa: F811
+    body = [{"asset_id": a, "target_percent": v} for a, v in targets.items()]
+    return api.put(f"/api/categories/{category}/asset-targets", json=body)
+
+
+@pytest.fixture
+def two_etfs(api, provider):  # noqa: F811
+    """VOO US$ 100 and IVV US$ 100, both at US$ 10, with the dollar at 5. Stocks is the only target."""
+    provider.set_quote("IVV", "10")
+    provider.set_quote("VOO", "10")
+    ids = {
+        "VOO": create(api, market(quantity="10", rating="5")),
+        "IVV": create(api, market(name="IVV", ticker="IVV", quantity="10", rating="10")),
+    }
+    targets(api, "100", "0", "0", "0")
+    refresh(api)
+    return ids
+
+
+def test_asset_targets_steer_the_contribution(api, two_etfs):  # noqa: F811
+    assert asset_targets(api, 1, {two_etfs["VOO"]: "70", two_etfs["IVV"]: "30"}).status_code == 204
+    # Category R$ 1,000 + 1,000 → VOO goal 1,400 (has 500), IVV goal 600 (has 500).
+    body = simulate(api, "1000.00")
+    values = {i["name"]: D(i["amount_brl"]) for i in body["items"]}
+    assert values == {"VOO": D("900.00"), "IVV": D("100.00")}
+    rows = {r["asset"]["name"]: r["asset"]["category_target"] for r in api.get("/api/portfolio").json()["rows"]}
+    assert rows == {"VOO": "70.00", "IVV": "30.00"}
+
+
+def test_zero_or_missing_asset_target_gets_nothing(api, two_etfs, provider):  # noqa: F811
+    asset_targets(api, 1, {two_etfs["VOO"]: "100", two_etfs["IVV"]: "0"})
+    provider.set_quote("QQQ", "10")
+    create(api, market(name="QQQ", ticker="QQQ", quantity="0"))
+    refresh(api)
+    body = simulate(api, "1000.00")
+    values = {i["name"]: D(i["amount_brl"]) for i in body["items"]}
+    assert values == {"VOO": D("1000.00")}
+    assert any("QQQ" in w for w in body["warnings"])
+
+
+def test_asset_targets_validation_and_reset(api, two_etfs):  # noqa: F811
+    assert asset_targets(api, 1, {two_etfs["VOO"]: "70", two_etfs["IVV"]: "20"}).status_code == 422
+    assert asset_targets(api, 1, {two_etfs["VOO"]: "100"}).status_code == 422
+    assert asset_targets(api, 99, {}).status_code in (404, 422)
+    asset_targets(api, 1, {two_etfs["VOO"]: "70", two_etfs["IVV"]: "30"})
+    assert asset_targets(api, 1, {}).status_code == 204
+    assert all(r["asset"]["category_target"] is None for r in api.get("/api/portfolio").json()["rows"])

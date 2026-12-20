@@ -36,6 +36,7 @@ ativo = asset, carteira = portfolio, aporte = contribution, categoria = category
 ## Domain decisions
 - `.SA` assets are bought in whole shares (configurable); Stocks and Crypto are fractional.
 - Rating 0 = never suggest a contribution. Empty rating = neutral (5).
+- Within a category, the split follows the ratings unless the owner sets `Asset.category_target` on every asset (Metas › Dentro de cada categoria, `PUT /api/categories/{id}/asset-targets`, summing 100%). Then money follows each asset's gap, like between categories; 0% or unset gets nothing.
 - Targets add up to 100%; saving is blocked until they do.
 - Gain discounts `cash_flows` (contributions, registrations, quantity adjustments, withdrawals).
 - An asset with history is archived, not deleted.

@@ -33,3 +33,14 @@ export function useSaveTargets() {
     },
   })
 }
+
+/** Splits a category among its assets. An empty list goes back to splitting by rating. */
+export function useSaveAssetTargets(categoryId: number) {
+  const queries = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (targets: { asset_id: number; target_percent: string }[]) =>
+      api(`/categories/${categoryId}/asset-targets`, 'PUT', targets),
+    onSuccess: () => queries.invalidateQueries({ queryKey: ['portfolio'] }),
+  })
+}

@@ -75,8 +75,32 @@ def simulate(session: Session, contribution: Decimal) -> dict:
                 f"{category.name} está abaixo da meta, mas não tem ativo que possa receber. "
                 "A parte dela foi para as outras categorias."
             )
-        group = [a for a in suggestible if a.category_id == category.id]
-        goals = goals_by_rating(allocation.goal, [a.rating for a in group])
+        in_category = [a for a in available if a.category_id == category.id]
+        custom = any(a.category_target is not None for a in in_category)
+        if custom:
+            # The owner set each asset's share: money follows the gaps, like between categories.
+            group = [a for a in suggestible if a.category_id == category.id and (a.category_target or 0) > 0]
+            unset = [a for a in in_category if a.category_target is None]
+            if unset:
+                warnings.append(f"Sem meta dentro de {category.name}, não recebe aporte: {_names(unset)}.")
+            by_asset = {
+                a.id: s
+                for a, s in zip(
+                    in_category,
+                    allocate_categories(
+                        [
+                            CategoryBalance(a.id, a.category_target or ZERO, values[a.id].brl, a in group)
+                            for a in in_category
+                        ],
+                        allocation.value,
+                    ),
+                    strict=True,
+                )
+            }
+            goals = [by_asset[a.id].goal for a in group]
+        else:
+            group = [a for a in suggestible if a.category_id == category.id]
+            goals = goals_by_rating(allocation.goal, [a.rating for a in group])
         scores = [
             score_candidate(
                 Candidate(
@@ -91,12 +115,15 @@ def simulate(session: Session, contribution: Decimal) -> dict:
             )
             for a, goal in zip(group, goals, strict=True)
         ]
-        suggested = distribute_with_minimum(
-            allocation.value, [s.points for s in scores], parameters.max_concentration, parameters.min_per_asset
-        )
+        if custom:
+            suggested = [by_asset[a.id].value for a in group]
+        else:
+            suggested = distribute_with_minimum(
+                allocation.value, [s.points for s in scores], parameters.max_concentration, parameters.min_per_asset
+            )
         if group and all(uses_whole_shares(a, parameters) for a in group):
             quotes = [prices[a.id].value for a in group]
-            shares, _ = buy_shares(suggested, quotes, parameters.max_concentration)
+            shares, _ = buy_shares(suggested, quotes, Decimal(1) if custom else parameters.max_concentration)
             # Rounds up: the amount must buy the same number of shares again.
             suggested = [(n * p).quantize(CENT, rounding="ROUND_CEILING") for n, p in zip(shares, quotes, strict=True)]
 

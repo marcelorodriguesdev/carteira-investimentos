@@ -52,6 +52,8 @@ class Asset(Base):
     manual_price: Mapped[Decimal | None] = mapped_column(price_type())
     currency: Mapped[Currency] = mapped_column(coluna_enum(Currency, "currency"))
     rating: Mapped[Decimal | None] = mapped_column(ExactDecimal(4, 2))
+    # Share of the category, in percent (0 to 100, checked by the API). Set on all assets of a category or on none.
+    category_target: Mapped[Decimal | None] = mapped_column(percent_type())
     on_watchlist: Mapped[bool] = mapped_column(default=False)
     invested_amount: Mapped[Decimal | None] = mapped_column(money_type())
     maturity: Mapped[str | None] = mapped_column(String(60))

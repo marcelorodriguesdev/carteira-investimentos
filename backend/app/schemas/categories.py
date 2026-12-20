@@ -17,6 +17,11 @@ class CategoryOut(Output):
     position: int
 
 
+class AssetTargetIn(Input):
+    asset_id: int
+    target_percent: Annotated[DecimalText, Field(ge=0, le=100, decimal_places=2)]
+
+
 class TargetIn(Input):
     category_id: int
     target_percent: Annotated[DecimalText, Field(ge=0, le=100, decimal_places=2)]

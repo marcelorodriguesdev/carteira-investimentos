@@ -81,6 +81,8 @@ def _apply(session: Session, asset: Asset, data: AssetUpdate) -> None:
     if len(tags) != len(tag_ids):
         raise not_found("Tag")
 
+    if asset.category_id is not None and asset.category_id != category.id:
+        asset.category_target = None  # a share of the old category means nothing in the new one
     asset.category = category
     asset.currency = category.base_currency
     asset.ticker = ticker

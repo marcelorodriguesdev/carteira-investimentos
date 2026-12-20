@@ -106,6 +106,12 @@ export function Portfolio() {
         </Card>
       ) : (
         <>
+          <div className="flex justify-end">
+            <Button className="inline-flex items-center gap-2" onClick={() => openSheet({ kind: 'new_value' })}>
+              <Icon name="plus" size={18} />
+              Adicionar ativo
+            </Button>
+          </div>
           <PortfolioSummary portfolio={portfolio.data} />
           <div role="group" aria-label="Filtrar por categoria" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
             <Filter asset={categoryId === null} onPress={() => setCategoryId(null)}>
@@ -164,7 +170,6 @@ export function Portfolio() {
               <p className="py-6 text-center text-secondary">Nenhum ativo com esse filtro.</p>
             </Card>
           )}
-          <Button onClick={() => openSheet({ kind: 'new_value' })}>Adicionar ativo</Button>
         </>
       )}
 

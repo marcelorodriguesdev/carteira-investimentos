@@ -35,6 +35,8 @@ export interface NewAsset extends AssetUpdate {
 export interface Asset extends Omit<NewAsset, 'tag_ids'> {
   id: number
   currency: Currency
+  /** Share of the category in percent; null when the category splits by rating. */
+  category_target: string | null
   updated_at: string
   tags: Tag[]
 }

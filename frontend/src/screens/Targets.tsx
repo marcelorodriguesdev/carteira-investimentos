@@ -7,6 +7,9 @@ import { QueryState, ErrorMessage } from '../components/QueryState'
 import { Dot } from '../components/Dot'
 import { Donut } from '../components/Donut'
 import { Screen } from '../components/Screen'
+import { Sheet } from '../components/Sheet'
+import { AssetTargets } from '../components/AssetTargets'
+import { usePortfolio } from '../api/portfolio'
 import { colorCss } from '../lib/colors'
 import { formatPercent } from '../lib/format'
 import { fillRemainder, TOTAL } from '../lib/targets'
@@ -19,7 +22,10 @@ export function Targets() {
   return (
     <Screen title="Metas">
       {data ? (
-        <Editor categories={data} />
+        <>
+          <Editor categories={data} />
+          <WithinCategories categories={data} />
+        </>
       ) : (
         <Card>
           <QueryState error={error} retry={refetch} />
@@ -130,5 +136,66 @@ function Editor({ categories }: { categories: Category[] }) {
         </Button>
       </div>
     </>
+  )
+}
+
+/** Optional: each asset's share inside its category. Without it, the split follows the ratings. */
+function WithinCategories({ categories }: { categories: Category[] }) {
+  const portfolio = usePortfolio()
+  const [sheet, setSheet] = useState<{ categoryId: number; open: boolean; version: number } | null>(null)
+  if (!portfolio.data) return null
+
+  const assetsOf = (id: number) => portfolio.data.rows.map((r) => r.asset).filter((a) => a.category_id === id)
+  const withAssets = categories.filter((c) => assetsOf(c.id).length > 0)
+  if (withAssets.length === 0) return null
+  const chosen = categories.find((c) => c.id === sheet?.categoryId)
+
+  return (
+    <Card title="Dentro de cada categoria">
+      <p className="-mt-1 mb-3 text-caption text-secondary">
+        Opcional. Sem isso, o aporte de cada categoria se divide pelas notas dos ativos.
+      </p>
+      <ul className="-mx-2 divide-y divide-separator">
+        {withAssets.map((category) => {
+          const assets = assetsOf(category.id)
+          const custom = assets.some((a) => a.category_target !== null)
+          const parts = [...assets]
+            .sort((a, b) => Number(b.category_target ?? 0) - Number(a.category_target ?? 0))
+            .map((a) => `${a.ticker ?? a.name} ${formatPercent(a.category_target ?? '0')}`)
+          return (
+            <li key={category.id}>
+              <button
+                type="button"
+                className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-2 text-left active:bg-fill"
+                onClick={() => setSheet((s) => ({ categoryId: category.id, open: true, version: (s?.version ?? 0) + 1 }))}
+              >
+                <Dot color={category.color} />
+                <span className="flex-1">
+                  <span className="block font-medium">{category.name}</span>
+                  <span className="block text-caption text-secondary">
+                    {custom ? parts.join(' · ') : 'Pelas notas dos ativos'}
+                  </span>
+                </span>
+                <span className="text-accent">{custom ? 'Editar' : 'Definir % por ativo'}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <Sheet
+        title={chosen ? `% dentro de ${chosen.name}` : ''}
+        open={sheet?.open ?? false}
+        onClose={() => setSheet((s) => s && { ...s, open: false })}
+      >
+        {chosen && (
+          <AssetTargets
+            key={sheet!.version}
+            category={chosen}
+            assets={assetsOf(chosen.id)}
+            onDone={() => setSheet((s) => s && { ...s, open: false })}
+          />
+        )}
+      </Sheet>
+    </Card>
   )
 }

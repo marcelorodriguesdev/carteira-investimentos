@@ -41,6 +41,7 @@ class AssetOut(Output):
     manual_price: Decimal | None
     currency: Currency
     rating: Decimal | None
+    category_target: Decimal | None
     on_watchlist: bool
     invested_amount: Decimal | None
     maturity: str | None

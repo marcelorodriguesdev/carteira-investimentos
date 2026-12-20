@@ -4,6 +4,7 @@ const PATHS = {
   contribution: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z M12 8v8 M8 12h8',
   targets: 'M4 7h9 M17 7h3 M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M4 17h3 M11 17h9 M9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
   settings: 'M5 12h.01 M12 12h.01 M19 12h.01',
+  plus: 'M12 5v14 M5 12h14',
 }
 
 export type IconName = keyof typeof PATHS
@@ -17,7 +18,7 @@ export function Icon({ name, size = 26 }: { name: IconName; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={name === 'settings' ? 3 : 1.7}
+      strokeWidth={name === 'settings' ? 3 : name === 'plus' ? 2.2 : 1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
