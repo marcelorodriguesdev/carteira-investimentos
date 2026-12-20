@@ -12,6 +12,7 @@ class TagColor(StrEnum):
     TEAL = "teal"
     RED = "red"
     GRAY = "gray"
+    YELLOW = "yellow"
 
 
 class NewTag(Input):

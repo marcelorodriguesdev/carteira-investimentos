@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { type Tag, useUpdateTag, useRemoveTag, useTags } from '../api/assets'
-import { COLORS } from '../lib/colors'
+import { COLOR_NAMES, COLORS } from '../lib/colors'
 import { Button } from './Button'
 import { RemoveButton } from './RemoveButton'
 import { Field } from './Field'
@@ -64,7 +64,7 @@ function FormTag({ tag, total, onDone }: { tag: Tag; total: number; onDone: () =
           {COLORS.map((option) => (
             <label
               key={option}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 capitalize has-checked:bg-fill has-focus-visible:outline-3 has-focus-visible:outline-accent"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 has-checked:bg-fill has-focus-visible:outline-3 has-focus-visible:outline-accent"
             >
               <input
                 type="radio"
@@ -74,7 +74,7 @@ function FormTag({ tag, total, onDone }: { tag: Tag; total: number; onDone: () =
                 onChange={() => setColor(option)}
               />
               <Dot color={option} />
-              <span className="flex-1">{option}</span>
+              <span className="flex-1">{COLOR_NAMES[option]}</span>
               {color === option && <span aria-hidden>✓</span>}
             </label>
           ))}

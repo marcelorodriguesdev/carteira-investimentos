@@ -27,6 +27,7 @@
   --ui-teal: light-dark(#30b0c7, #40c8e0);
   --ui-red: light-dark(#ff3b30, #ff453a);
   --ui-gray: light-dark(#8e8e93, #98989d);
+  --ui-yellow: light-dark(#ffcc00, #ffd60a);
 
   --ui-danger: light-dark(#c4161c, #ff7b74);
   --ui-success: light-dark(#1b7a35, #30d158);

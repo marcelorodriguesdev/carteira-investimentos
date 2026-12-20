@@ -18,6 +18,8 @@ export function Sheet({ title, open, onClose, children }: Props) {
     const dialog = ref.current
     if (!dialog || !open) return
     dialog.showModal()
+    // The dialog keeps its scroll between openings; each one starts at the top.
+    dialog.scrollTop = 0
     // The browser would focus "Fechar"; better the marked field or the title.
     const goal = dialog.querySelector<HTMLElement>('[data-foco]') ?? dialog.querySelector('h2')
     goal?.focus()
