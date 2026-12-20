@@ -6,6 +6,7 @@ import { colorCss } from '../lib/colors'
 import { formatPercent } from '../lib/format'
 import { fillRemainder, TOTAL } from '../lib/targets'
 import { Button } from './Button'
+import { PercentField } from './PercentField'
 import { ErrorMessage } from './QueryState'
 
 const toText = (hundredths: number) => new Decimal(hundredths).div(100).toFixed()
@@ -54,13 +55,18 @@ export function AssetTargets({ category, assets, onDone }: { category: Category;
       <ul className="grid gap-4">
         {assets.map((asset, i) => (
           <li key={asset.id}>
-            <label htmlFor={`asset-target-${asset.id}`} className="flex items-center gap-3">
-              <span className="flex-1 font-medium">
+            <div className="flex items-center gap-3">
+              <label htmlFor={`asset-target-${asset.id}`} className="flex-1 font-medium">
                 {asset.name}
                 {asset.ticker && <span className="ml-2 text-caption text-secondary">{asset.ticker}</span>}
-              </span>
-              <span className="text-title tabular-nums">{show(targets[i]!)}</span>
-            </label>
+              </label>
+              <PercentField
+                label={`Parte de ${asset.name}, em %`}
+                value={targets[i]!}
+                disabled={save.isPending}
+                onChange={(v) => change(i, v)}
+              />
+            </div>
             <input
               id={`asset-target-${asset.id}`}
               type="range"

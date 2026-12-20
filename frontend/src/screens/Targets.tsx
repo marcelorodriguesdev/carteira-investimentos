@@ -8,6 +8,7 @@ import { Dot } from '../components/Dot'
 import { Donut } from '../components/Donut'
 import { Screen } from '../components/Screen'
 import { Sheet } from '../components/Sheet'
+import { PercentField } from '../components/PercentField'
 import { AssetTargets } from '../components/AssetTargets'
 import { usePortfolio } from '../api/portfolio'
 import { colorCss } from '../lib/colors'
@@ -80,11 +81,18 @@ function Editor({ categories }: { categories: Category[] }) {
         <ul className="grid gap-4">
           {categories.map((category, i) => (
             <li key={category.id}>
-              <label htmlFor={`meta-${category.id}`} className="flex items-center gap-3">
+              <div className="flex items-center gap-3">
                 <Dot color={category.color} />
-                <span className="flex-1 font-medium">{category.name}</span>
-                <span className="text-title tabular-nums">{show(targets[i]!)}</span>
-              </label>
+                <label htmlFor={`meta-${category.id}`} className="flex-1 font-medium">
+                  {category.name}
+                </label>
+                <PercentField
+                  label={`Meta de ${category.name}, em %`}
+                  value={targets[i]!}
+                  disabled={save.isPending}
+                  onChange={(v) => change(targets.map((m, j) => (j === i ? v : m)), i)}
+                />
+              </div>
               <input
                 id={`meta-${category.id}`}
                 type="range"
